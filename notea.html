@@ -20,17 +20,17 @@ aside h1{font-size:18px;margin:0 0 20px 6px}
 .side-btn{width:100%;margin-top:10px;background:none;border:1px dashed #8a6a58;color:#e3cdbd;border-radius:8px;padding:8px;cursor:pointer;font:inherit;font-size:13px}
 main{flex:1;min-width:0}
 .top{padding:20px;border-bottom:1px solid #e8d8cc}
-.box{max-width:640px;margin:0 auto;background:var(--card);border-radius:22px;padding:10px 12px;box-shadow:0 1px 6px #0001;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
-.box textarea{flex:1 1 100%;border:0;background:none;resize:none;font:inherit;font-size:15px;color:var(--ink);outline:none;min-height:44px;padding:6px 4px}
+.box{max-width:700px;margin:0 auto;background:var(--card);border-radius:18px;padding:6px 10px;box-shadow:0 1px 6px #0001;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.box textarea{flex:1 1 200px;order:1;border:0;background:none;resize:none;font:inherit;font-size:16px;line-height:1.5;color:var(--ink);outline:none;min-height:32px;max-height:140px;padding:5px 4px;overflow:auto}
 .box select{border:1px solid #e0cdbf;background:#fff;border-radius:10px;padding:7px 10px;font:inherit;font-size:14px;color:var(--ink)}
-.box .sp{flex:1}
+.box .sp{display:none}.box .clip{order:0}.box select{order:2}.box .go{order:3;padding:6px 16px}
 .go{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:8px 18px;font:inherit;cursor:pointer}
 .go:focus-visible,select:focus-visible,.cat:focus-visible{outline:2px solid #e8b04a;outline-offset:2px}
 .wrap{columns:3 300px;column-gap:16px;padding:20px;max-width:1360px;margin:0 auto}
 .sec{break-inside:avoid;background:var(--card);border-radius:16px;padding:16px 18px;margin-bottom:16px}
-.sec h2{font-size:15px;margin:0 0 10px;color:var(--side);display:flex;justify-content:space-between;align-items:center}
+.sec h2{font-size:17px;margin:0 0 10px;color:var(--side);display:flex;justify-content:space-between;align-items:center}
 .sec h2 span{font-weight:400;color:var(--mute);font-size:12px}
-.note{padding:5px 0;border-top:1px solid #eadfd4;font-size:14.5px;line-height:1.5;word-break:break-all;position:relative}
+.note{padding:5px 0;border-top:1px solid #eadfd4;font-size:17px;line-height:1.65;word-break:break-all;position:relative}
 .nt{white-space:pre-wrap}
 .note:first-of-type{border-top:0}
 .solo{padding:10px 18px}.solo .note{border-top:0}
@@ -38,7 +38,7 @@ main{flex:1;min-width:0}
 .tools{display:none;gap:4px;position:absolute;right:0;top:3px;background:var(--card);padding:2px 0 2px 6px;box-shadow:-8px 0 8px var(--card)}
 .note:hover .tools,.note:focus-within .tools{display:flex}
 .nt{cursor:text}.nt a{cursor:pointer}
-.ed{width:100%;display:block;font:inherit;line-height:1.5;border:1px solid #d9bfa9;border-radius:8px;padding:4px 8px;background:#fff;color:var(--ink);resize:none;outline:none;overflow:hidden}
+.ed{width:100%;display:block;font:inherit;line-height:1.65;border:1px solid #d9bfa9;border-radius:8px;padding:4px 8px;background:#fff;color:var(--ink);resize:none;outline:none;overflow:hidden}
 .editing .tools{display:none!important}
 .cadd{width:100%;margin-top:8px;border:1px dashed #d9c3b2;background:none;border-radius:8px;padding:6px 10px;font:inherit;font-size:13.5px;color:var(--ink);outline:none}
 .cadd:focus{background:#fff;border-style:solid}
@@ -56,7 +56,7 @@ main{flex:1;min-width:0}
 .tb button{font:inherit;font-size:12.5px;border:0;background:none;color:var(--mute);cursor:pointer;padding:2px 6px;border-radius:6px}
 .tb button:hover{background:#efe3d8;color:var(--ink)}
 .imgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.imgs img{height:70px;max-width:100%;border-radius:8px;cursor:zoom-in;object-fit:cover}
-#prev{flex:1 1 100%;display:flex;gap:6px;flex-wrap:wrap}#prev div{position:relative}#prev img{height:56px;border-radius:8px}#prev button{position:absolute;top:-6px;right:-6px;border:0;background:var(--acc);color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;cursor:pointer;line-height:1}
+#prev{order:4;flex:1 1 100%;display:flex;gap:6px;flex-wrap:wrap}#prev div{position:relative}#prev img{height:56px;border-radius:8px}#prev button{position:absolute;top:-6px;right:-6px;border:0;background:var(--acc);color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;cursor:pointer;line-height:1}
 .clip{cursor:pointer;font-size:18px;padding:4px 8px;border-radius:8px}.clip:hover{background:#efe3d8}
 #lb{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out}#lb img{max-width:94vw;max-height:94vh;border-radius:8px}
 .tools select,.tools button{font:inherit;font-size:12px;border:1px solid #e0cdbf;background:#fff;border-radius:8px;padding:2px 8px;color:var(--ink);cursor:pointer}
@@ -69,7 +69,7 @@ main{flex:1;min-width:0}
 <main>
   <div class="top">
     <div class="box">
-      <textarea id="txt" rows="2" placeholder="寫點什麼…可貼上圖片（Enter 送出，Shift+Enter 換行）"></textarea>
+      <textarea id="txt" rows="1" placeholder="寫點什麼…可貼上圖片（Enter 送出，Shift+Enter 換行）"></textarea>
       <div id="prev"></div>
       <label class="clip" title="選擇圖片">🖼️<input type="file" id="file" accept="image/*" multiple hidden></label>
       <select id="pick" aria-label="分類"></select>
@@ -154,14 +154,13 @@ function render(){
   const wrap=$("wrap");
   const noteHtml=x=>`<div class="note" data-id="${x.id}"><span class="nt">${linkify(x.text||"")}</span>${(x.imgs||[]).length?`<div class="imgs">${x.imgs.map(u=>`<img src="${u}" alt="圖片">`).join("")}</div>`:""}<div class="tools"><button data-e>編輯</button>${(x.imgs||[]).length?"":`<button data-m>移動</button>`}<button data-d>刪除</button></div></div>`;
   const solo=x=>x.cat===UNC||(x.imgs||[]).length>0;
-  const cards=[];
+  const cards=[],catCards=[];
   S.cats.forEach(c=>{
     const list=S.notes.filter(x=>x.cat===c.name&&!solo(x)).sort((a,b)=>b.t-a.t);
-    if(list.length)cards.push({t:list[0].t,h:`<section class="sec"><h2>${esc(c.name)}<span>${list.length} 則</span></h2>${list.map(noteHtml).join("")}</section>`});
+    if(list.length)catCards.push({t:list[0].t,h:`<section class="sec"><h2>${esc(c.name)}<span>${list.length} 則</span></h2>${list.map(noteHtml).join("")}</section>`});
   });
   S.notes.filter(solo).forEach(x=>cards.push({t:x.t,h:`<section class="sec solo">${noteHtml(x)}</section>`}));
-  cards.sort((a,b)=>b.t-a.t);
-  const html=cards.map(c=>c.h).join("");
+  const html=cards.concat(catCards).sort((a,b)=>b.t-a.t).map(c=>c.h).join("");
   wrap.innerHTML=html||`<div class="empty">還沒有記事，在上面輸入第一則吧。</div>`;
   wrap.querySelectorAll(".note").forEach(el=>{
     const id=el.dataset.id,n=S.notes.find(x=>x.id===id);
@@ -202,18 +201,23 @@ function startEdit(el,n){
   ta.onblur=()=>finish(true);
 }
 function manage(){
-  const rows=S.cats.map((c,k)=>`<div class="row"><input data-n="${k}" value="${esc(c.name)}" style="width:120px;flex:none;font-weight:600"><input data-k="${k}" value="${esc((c.kw||[]).join(","))}" placeholder="關鍵字，用逗號分隔"><button data-del="${k}">刪除</button></div>`).join("");
-  openModal(`<h3>管理分類</h3><h4>分類名稱與自動分類關鍵字</h4>${rows||"（尚無分類）"}
+  const rows=S.cats.map((c,k)=>`<div class="row crow" data-ri="${k}"><button data-up title="上移">↑</button><button data-dn title="下移">↓</button><input data-n value="${esc(c.name)}" style="width:120px;flex:none;font-weight:600"><input data-kw value="${esc((c.kw||[]).join(","))}" placeholder="關鍵字，用逗號分隔"><button data-del="${k}">刪除</button></div>`).join("");
+  openModal(`<h3>管理分類</h3><h4>下拉選單順序、名稱與自動分類關鍵字</h4><div id="crows">${rows||"（尚無分類）"}</div>
   <div class="act"><button class="pri" id="mo">儲存並關閉</button></div>`);
-  $("mp").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+  const box=$("crows");
+  box.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{const r=b.closest(".crow"),p=r.previousElementSibling;if(p)box.insertBefore(r,p)});
+  box.querySelectorAll("[data-dn]").forEach(b=>b.onclick=()=>{const r=b.closest(".crow"),n=r.nextElementSibling;if(n)box.insertBefore(n,r)});
+  box.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
     const c=S.cats[+b.dataset.del];
     if(await askYes(`刪除「${c.name}」？其記事會移到「未分類」`,"刪除")){S.cats.splice(+b.dataset.del,1);S.notes.forEach(x=>{if(x.cat===c.name)x.cat=UNC});save();render();manage()}else manage()});
   $("mo").onclick=()=>{
-    $("mp").querySelectorAll("[data-n]").forEach(i=>{
-      const c=S.cats[+i.dataset.n],nn=i.value.trim();
-      if(!nn||nn===c.name||nn===UNC||S.cats.some(x=>x!==c&&x.name===nn))return;
-      S.notes.forEach(x=>{if(x.cat===c.name)x.cat=nn});c.name=nn});
-    $("mp").querySelectorAll("[data-k]").forEach(i=>{S.cats[+i.dataset.k].kw=i.value.split(/[,，]/).map(t=>t.trim()).filter(Boolean)});save();closeModal();render()};
+    const order=[];
+    box.querySelectorAll(".crow").forEach(r=>{
+      const c=S.cats[+r.dataset.ri],nn=r.querySelector("[data-n]").value.trim();
+      if(nn&&nn!==c.name&&nn!==UNC&&!S.cats.some(x=>x!==c&&x.name===nn)){S.notes.forEach(x=>{if(x.cat===c.name)x.cat=nn});c.name=nn}
+      c.kw=r.querySelector("[data-kw]").value.split(/[,，]/).map(t=>t.trim()).filter(Boolean);
+      order.push(c)});
+    S.cats=order;save();closeModal();render()};
 }
 function add(){
   const text=$("txt").value.trim();if(!text&&!pend.length)return;
@@ -221,7 +225,7 @@ function add(){
   const auto=sel==="__auto";
   const cat=auto?(text?classify(text):UNC):sel;
   const n={id:Date.now().toString(36),text,cat,t:Date.now(),imgs:pend};pend=[];drawPrev();
-  S.notes.push(n);save();$("txt").value="";
+  S.notes.push(n);save();$("txt").value="";fitTxt();
   render();
 }
 let pend=[];
@@ -236,6 +240,8 @@ function addImg(file){
     pend.push(c.toDataURL("image/jpeg",0.72));drawPrev()};im.src=r.result};
   r.readAsDataURL(file);
 }
+const fitTxt=()=>{const t=$("txt");t.style.height="auto";t.style.height=Math.min(t.scrollHeight,140)+"px"};
+$("txt").addEventListener("input",fitTxt);
 $("txt").addEventListener("paste",e=>{
   const fs=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.type.startsWith("image/")).map(i=>i.getAsFile()).filter(Boolean);
   if(fs.length){e.preventDefault();fs.forEach(addImg)}});
