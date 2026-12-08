@@ -87,10 +87,10 @@ main{flex:1;min-width:0}
 const UNC="未分類";
 const SEED=[
  {name:"書單",kw:["書","小說","閱讀","作者","章節","電子書","漫畫","xbanxia","博客來","讀"]},
- {name:"輕鬆向",kw:["測驗","遊戲","塗鴉","rpg","好玩","影音","攝影機","科學活動","轉盤","小遊戲"]},
- {name:"成教班工具類",kw:["教學","課程","成教","簡報","講義","學員","上課","班級","教案"]},
- {name:"生活工具類類",kw:["優惠","活動","抽獎","票券","天氣","交通","運動","餐","地圖","比價","導覽"]},
- {name:"工作用",kw:["公文","輔導","統計","表單","報表","研習"]}
+ {name:"輕鬆網頁",kw:["測驗","遊戲","塗鴉","rpg","好玩","影音","攝影機","科學活動","轉盤","小遊戲"]},
+ {name:"成教班工具網站",kw:["教學","課程","成教","簡報","講義","學員","上課","班級","教案"]},
+ {name:"生活工具類網站",kw:["優惠","活動","抽獎","票券","天氣","交通","運動","餐","地圖","比價","導覽"]},
+ {name:"工作用網站",kw:["公文","輔導","公務","統計","表單","報表","人口","核銷","研習"]}
 ];
 let S={cats:[],notes:[]};
 let filter=null;
@@ -202,7 +202,7 @@ function startEdit(el,n){
   ta.onblur=()=>finish(true);
 }
 function manage(){
-  const rows=S.cats.map((c,k)=>`<div class="row"><b>${esc(c.name)}</b><input data-k="${k}" value="${esc((c.kw||[]).join(","))}" placeholder="關鍵字，用逗號分隔"><button data-del="${k}">刪除</button></div>`).join("");
+  const rows=S.cats.map((c,k)=>`<div class="row"><input data-n="${k}" value="${esc(c.name)}" style="width:120px;flex:none;font-weight:600"><input data-k="${k}" value="${esc((c.kw||[]).join(","))}" placeholder="關鍵字，用逗號分隔"><button data-del="${k}">刪除</button></div>`).join("");
   openModal(`<h3>管理分類</h3><h4>分類與自動分類關鍵字</h4>${rows||"（尚無分類）"}
   <h4>備份</h4><textarea id="bk" readonly></textarea><div class="act"><button id="cp">複製備份</button></div>
   <h4>匯入備份</h4><textarea id="im" placeholder="貼上備份內容"></textarea><div class="act"><button id="doim">匯入（會取代目前資料）</button></div>
@@ -213,7 +213,12 @@ function manage(){
   $("mp").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
     const c=S.cats[+b.dataset.del];
     if(await askYes(`刪除「${c.name}」？其記事會移到「未分類」`,"刪除")){S.cats.splice(+b.dataset.del,1);S.notes.forEach(x=>{if(x.cat===c.name)x.cat=UNC});save();render();manage()}else manage()});
-  $("mo").onclick=()=>{$("mp").querySelectorAll("[data-k]").forEach(i=>{S.cats[+i.dataset.k].kw=i.value.split(/[,，]/).map(t=>t.trim()).filter(Boolean)});save();closeModal()};
+  $("mo").onclick=()=>{
+    $("mp").querySelectorAll("[data-n]").forEach(i=>{
+      const c=S.cats[+i.dataset.n],nn=i.value.trim();
+      if(!nn||nn===c.name||nn===UNC||S.cats.some(x=>x!==c&&x.name===nn))return;
+      S.notes.forEach(x=>{if(x.cat===c.name)x.cat=nn});c.name=nn});
+    $("mp").querySelectorAll("[data-k]").forEach(i=>{S.cats[+i.dataset.k].kw=i.value.split(/[,，]/).map(t=>t.trim()).filter(Boolean)});save();closeModal();render()};
 }
 function add(){
   const text=$("txt").value.trim();if(!text&&!pend.length)return;
