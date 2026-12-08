@@ -56,7 +56,7 @@ main{flex:1;min-width:0}
 #who{font-size:12.5px;color:var(--mute);align-self:center;margin-right:auto}
 .tb button{font:inherit;font-size:12.5px;border:0;background:none;color:var(--mute);cursor:pointer;padding:2px 6px;border-radius:6px}
 .tb button:hover{background:#efe3d8;color:var(--ink)}
-.imgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.imgs img{height:70px;max-width:100%;border-radius:8px;cursor:zoom-in;object-fit:cover}
+.imgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.imgs img{height:140px;max-width:100%;border-radius:8px;cursor:zoom-in;object-fit:cover}
 #prev{order:4;flex:1 1 100%;display:flex;gap:6px;flex-wrap:wrap}#prev div{position:relative}#prev img{height:56px;border-radius:8px}#prev button{position:absolute;top:-6px;right:-6px;border:0;background:var(--acc);color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;cursor:pointer;line-height:1}
 .clip{cursor:pointer;font-size:18px;padding:4px 8px;border-radius:8px}.clip:hover{background:#efe3d8}
 #lb{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out}#lb img{max-width:94vw;max-height:94vh;border-radius:8px}
@@ -70,7 +70,7 @@ main{flex:1;min-width:0}
 <main>
   <div class="top">
     <div class="box">
-      <textarea id="txt" rows="1" placeholder="寫點什麼…可貼上圖片（Enter 送出，Shift+Enter 換行）"></textarea>
+      <textarea id="txt" rows="1" placeholder="寫點什麼…可貼上圖片（Enter 送出）"></textarea>
       <div id="prev"></div>
       <label class="clip" title="選擇圖片">🖼️<input type="file" id="file" accept="image/*" multiple hidden></label>
       <select id="pick" aria-label="分類"></select>
