@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>大地記事</title>
-   <link class="icon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💭</text></svg>">
+<link class="icon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💭</text></svg>">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -90,10 +90,10 @@ main{flex:1;min-width:0}
 const UNC="未分類";
 const SEED=[
  {name:"書單",kw:["書","小說","閱讀","作者","章節","電子書","漫畫","xbanxia","博客來","讀"]},
- {name:"輕鬆網頁",kw:["測驗","遊戲","塗鴉","rpg","好玩","影音","攝影機","科學活動","轉盤","小遊戲"]},
- {name:"成教班工具網站",kw:["教學","課程","成教","簡報","講義","學員","上課","班級","教案"]},
- {name:"生活工具類網站",kw:["優惠","活動","抽獎","票券","天氣","交通","運動","餐","地圖","比價","導覽"]},
- {name:"工作用網站",kw:["公文","輔導","公務","統計","表單","報表","人口","核銷","研習"]}
+ {name:"輕鬆向",kw:["測驗","遊戲","塗鴉","rpg","好玩","影音","攝影機","科學活動","轉盤","小遊戲"]},
+ {name:"成教班工具類",kw:["教學","課程","成教","簡報","講義","學員","上課","班級","教案"]},
+ {name:"生活工具類",kw:["優惠","活動","抽獎","票券","天氣","交通","運動","餐","地圖","比價","導覽"]},
+ {name:"工作用網",kw:["公文","輔導","公務","統計","表單","報表","研習"]}
 ];
 let S={cats:[],notes:[]};
 let filter=null;
@@ -220,7 +220,7 @@ function add(){
   S.notes.push(n);save();$("txt").value="";
   const tb=$("toast");tb.style.display="flex";
   tb.innerHTML=`${auto?"自動歸入":"已歸入"} <b>${esc(cat)}</b>　不對？改成：<select>${opts(cat)}</select>`;
-  tb.querySelector("select").onchange=e=>{n.cat=e.target.value;save();tb.innerHTML=`已改為 <b>${esc(n.cat)}</b>，之後會學習這個分法`;render()};
+  tb.querySelector("select").onchange=e=>{const t=S.notes.find(x=>x.id===n.id);if(!t)return;t.cat=e.target.value;n.cat=t.cat;save();tb.innerHTML=`已改為 <b>${esc(t.cat)}</b>，之後會學習這個分法`;render()};
   render();
 }
 let pend=[];
