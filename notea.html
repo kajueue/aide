@@ -26,8 +26,6 @@ main{flex:1;min-width:0}
 .box .sp{flex:1}
 .go{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:8px 18px;font:inherit;cursor:pointer}
 .go:focus-visible,select:focus-visible,.cat:focus-visible{outline:2px solid #e8b04a;outline-offset:2px}
-#toast{max-width:640px;margin:10px auto 0;font-size:14px;display:none;align-items:center;gap:8px;color:var(--mute);flex-wrap:wrap}
-#toast select{padding:4px 8px}
 .wrap{columns:3 300px;column-gap:16px;padding:20px;max-width:1360px;margin:0 auto}
 .sec{break-inside:avoid;background:var(--card);border-radius:16px;padding:16px 18px;margin-bottom:16px}
 .sec h2{font-size:15px;margin:0 0 10px;color:var(--side);display:flex;justify-content:space-between;align-items:center}
@@ -79,7 +77,6 @@ main{flex:1;min-width:0}
       <button class="go" id="add">新增</button>
     </div>
     <div class="tb"><button id="newcat">＋ 新增分類</button><span id="who"></span><button id="rencat">管理分類／備份</button><button id="logout">登出</button></div>
-    <div id="toast"></div>
   </div>
   <div class="wrap" id="wrap"></div>
 </main>
@@ -92,8 +89,8 @@ const SEED=[
  {name:"書單",kw:["書","小說","閱讀","作者","章節","電子書","漫畫","xbanxia","博客來","讀"]},
  {name:"輕鬆向",kw:["測驗","遊戲","塗鴉","rpg","好玩","影音","攝影機","科學活動","轉盤","小遊戲"]},
  {name:"成教班工具類",kw:["教學","課程","成教","簡報","講義","學員","上課","班級","教案"]},
- {name:"生活工具類",kw:["優惠","活動","抽獎","票券","天氣","交通","運動","餐","地圖","比價","導覽"]},
- {name:"工作用網",kw:["公文","輔導","公務","統計","表單","報表","研習"]}
+ {name:"生活工具類類",kw:["優惠","活動","抽獎","票券","天氣","交通","運動","餐","地圖","比價","導覽"]},
+ {name:"工作用",kw:["公文","輔導","統計","表單","報表","研習"]}
 ];
 let S={cats:[],notes:[]};
 let filter=null;
@@ -155,7 +152,7 @@ const opts=(sel,auto)=>(auto?`<option value="__auto">🤖 自動分類</option>`
 function render(){
   const cur=$("pick").value;$("pick").innerHTML=opts(cur&&catNames().includes(cur)?cur:"__auto",true);
   const wrap=$("wrap");
-  const noteHtml=x=>`<div class="note" data-id="${x.id}"><span class="nt">${linkify(x.text||"")}</span>${(x.imgs||[]).length?`<div class="imgs">${x.imgs.map(u=>`<img src="${u}" alt="圖片">`).join("")}</div>`:""}<div class="tools"><button data-e>編輯</button><button data-d>刪除</button></div></div>`;
+  const noteHtml=x=>`<div class="note" data-id="${x.id}"><span class="nt">${linkify(x.text||"")}</span>${(x.imgs||[]).length?`<div class="imgs">${x.imgs.map(u=>`<img src="${u}" alt="圖片">`).join("")}</div>`:""}<div class="tools"><button data-e>編輯</button>${(x.imgs||[]).length?"":`<button data-m>移動</button>`}<button data-d>刪除</button></div></div>`;
   const solo=x=>x.cat===UNC||(x.imgs||[]).length>0;
   const cards=[];
   S.cats.forEach(c=>{
@@ -171,10 +168,17 @@ function render(){
     el.querySelector("[data-d]").onclick=async()=>{if(await askYes("刪除這則記事？","刪除")){S.notes=S.notes.filter(x=>x.id!==id);save();render()}};
     el.querySelectorAll(".imgs img").forEach(im=>im.onclick=()=>{$("lb").firstElementChild.src=im.src;$("lb").style.display="flex"});
     el.querySelector("[data-e]").onclick=()=>startEdit(el,n);
+    const mv=el.querySelector("[data-m]");if(mv)mv.onclick=()=>moveNote(id);
     el.onclick=e=>{if(e.target.closest("a,.tools,img,textarea"))return;if(e.target.closest(".nt"))startEdit(el,n)};
   });
 }
 let focusCat=null;
+function moveNote(id){
+  const n=S.notes.find(x=>x.id===id);if(!n)return;
+  openModal(`<h3>移動到哪個分類？</h3><div class="row" style="flex-wrap:wrap">${catNames().map(c=>`<button data-c="${esc(c)}" class="${c===n.cat?"pri":""}">${esc(c)}</button>`).join("")}</div><div class="act"><button id="mc">取消</button></div>`);
+  $("mc").onclick=closeModal;
+  $("mp").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const t=S.notes.find(x=>x.id===id);if(t){t.cat=b.dataset.c;save();render()}closeModal()});
+}
 function startEdit(el,n){
   if(el.classList.contains("editing"))return;
   el.classList.add("editing");
@@ -218,9 +222,6 @@ function add(){
   const cat=auto?(text?classify(text):UNC):sel;
   const n={id:Date.now().toString(36),text,cat,t:Date.now(),imgs:pend};pend=[];drawPrev();
   S.notes.push(n);save();$("txt").value="";
-  const tb=$("toast");tb.style.display="flex";
-  tb.innerHTML=`${auto?"自動歸入":"已歸入"} <b>${esc(cat)}</b>　不對？改成：<select>${opts(cat)}</select>`;
-  tb.querySelector("select").onchange=e=>{const t=S.notes.find(x=>x.id===n.id);if(!t)return;t.cat=e.target.value;n.cat=t.cat;save();tb.innerHTML=`已改為 <b>${esc(t.cat)}</b>，之後會學習這個分法`;render()};
   render();
 }
 let pend=[];
