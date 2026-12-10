@@ -26,7 +26,9 @@ main{flex:1;min-width:0}
 .box .sp{display:none}.box .clip{order:0}.box select{order:2}.box .go{order:3;padding:6px 16px}
 .go{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:8px 18px;font:inherit;cursor:pointer}
 .go:focus-visible,select:focus-visible,.cat:focus-visible{outline:2px solid #e8b04a;outline-offset:2px}
-.wrap{columns:3 300px;column-gap:16px;padding:20px;max-width:1360px;margin:0 auto}
+.wrap{display:flex;gap:16px;align-items:flex-start;padding:20px;max-width:1360px;margin:0 auto}
+.col{flex:1;min-width:0}
+.empty{flex:1}
 .sec{--cb:#f7f9f2;break-inside:avoid;background:var(--cb);border-radius:16px;padding:16px 18px;margin-bottom:16px}
 .sec h2{font-size:17px;margin:0 0 10px;color:var(--side);display:flex;justify-content:space-between;align-items:center}
 .sec h2 span{font-weight:400;color:var(--mute);font-size:12px}
@@ -150,7 +152,10 @@ function classify(text){
 const catNames=()=>[...S.cats.map(c=>c.name),UNC];
 const opts=(sel,auto)=>(auto?`<option value="__auto">🤖 自動分類</option>`:"")+(auto?[UNC,...S.cats.map(c=>c.name)]:catNames()).map(n=>`<option ${n===sel?"selected":""}>${esc(n)}</option>`).join("");
 
+const colCount=()=>innerWidth>=1000?3:innerWidth>=680?2:1;
+let lastNc=0;
 function render(){
+  lastNc=colCount();
   const cur=$("pick").value;$("pick").innerHTML=opts(cur&&catNames().includes(cur)?cur:"__auto",true);
   const wrap=$("wrap");
   const noteHtml=x=>`<div class="note" data-id="${x.id}"><span class="nt">${linkify(x.text||"")}</span>${(x.imgs||[]).length?`<div class="imgs">${x.imgs.map(u=>`<img src="${u}" alt="圖片">`).join("")}</div>`:""}<div class="tools"><button data-e>編輯</button>${(x.imgs||[]).length?"":`<button data-m>移動</button>`}<button data-d>刪除</button></div></div>`;
@@ -161,7 +166,10 @@ function render(){
     if(list.length)catCards.push({t:list[0].t,h:`<section class="sec"><h2>${esc(c.name)}</h2>${list.map(noteHtml).join("")}</section>`});
   });
   S.notes.filter(solo).forEach(x=>cards.push({t:x.t,h:`<section class="sec solo">${noteHtml(x)}</section>`}));
-  const html=cards.concat(catCards).sort((a,b)=>b.t-a.t).map((c,i)=>i%2?c.h.replace('<section class="sec','<section class="sec alt'):c.h).join("");
+  const all=cards.concat(catCards).sort((a,b)=>b.t-a.t);
+  const nc=colCount(),cols=Array.from({length:nc},()=>[]);
+  all.forEach((c,i)=>cols[i%nc].push(c));
+  const html=all.length?cols.map((col,ci)=>`<div class="col">${col.map((c,j)=>(j+ci)%2?c.h.replace('<section class="sec','<section class="sec alt'):c.h).join("")}</div>`).join(""):"";
   wrap.innerHTML=html||`<div class="empty">還沒有記事，在上面輸入第一則吧。</div>`;
   wrap.querySelectorAll(".note").forEach(el=>{
     const id=el.dataset.id,n=S.notes.find(x=>x.id===id);
@@ -304,6 +312,7 @@ auth.onAuthStateChanged(u=>{
 $("gbtn").onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{
   tell(e.code==="auth/unauthorized-domain"?"此網域尚未加入 Firebase 授權網域":"登入失敗："+(e.code||e.message))});
 $("logout").onclick=()=>auth.signOut();
+addEventListener("resize",()=>{if(colCount()!==lastNc&&!editing())render()});
 render();
 </script>
 </body>
