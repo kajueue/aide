@@ -64,7 +64,7 @@ main{flex:1;min-width:0}
 #lb{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out}#lb img{max-width:94vw;max-height:94vh;border-radius:8px}
 .tools select,.tools button{font:inherit;font-size:12px;border:1px solid #e0cdbf;background:#fff;border-radius:8px;padding:2px 8px;color:var(--ink);cursor:pointer}
 .empty{text-align:center;color:var(--mute);padding:60px 20px}
-@media(hover:none){.tools{display:flex;position:static;box-shadow:none;padding:2px 0}}
+@media(hover:none){.tools,.note:hover .tools,.note:focus-within .tools{display:none;position:static;box-shadow:none;padding:4px 0 2px;gap:8px}.note.open .tools{display:flex}}
 @media(max-width:700px){body{display:block}aside{width:auto;height:auto;position:static;display:flex;gap:6px;overflow:auto;padding:10px}aside h1,.side-btn{display:none}.cat{white-space:nowrap;margin:0}}
 </style>
 </head>
@@ -177,7 +177,9 @@ function render(){
     el.querySelectorAll(".imgs img").forEach(im=>im.onclick=()=>{$("lb").firstElementChild.src=im.src;$("lb").style.display="flex"});
     el.querySelector("[data-e]").onclick=()=>startEdit(el,n);
     const mv=el.querySelector("[data-m]");if(mv)mv.onclick=()=>moveNote(id);
-    el.onclick=e=>{if(e.target.closest("a,.tools,img,textarea"))return;if(e.target.closest(".nt"))startEdit(el,n)};
+    el.onclick=e=>{if(e.target.closest("a,.tools,img,textarea"))return;
+      if(matchMedia("(hover:none)").matches){const was=el.classList.contains("open");wrap.querySelectorAll(".note.open").forEach(x=>x.classList.remove("open"));if(!was)el.classList.add("open");return}
+      if(e.target.closest(".nt"))startEdit(el,n)};
   });
 }
 let focusCat=null;
