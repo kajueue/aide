@@ -162,8 +162,8 @@ function render(){
   const solo=x=>x.cat===UNC||(x.imgs||[]).length>0;
   const cards=[],catCards=[];
   S.cats.forEach(c=>{
-    const list=S.notes.filter(x=>x.cat===c.name&&!solo(x)).sort((a,b)=>b.t-a.t);
-    if(list.length)catCards.push({t:list[0].t,h:`<section class="sec"><h2>${esc(c.name)}</h2>${list.map(noteHtml).join("")}</section>`});
+    const list=S.notes.filter(x=>x.cat===c.name&&!solo(x)).sort((a,b)=>(a.o??a.t)-(b.o??b.t));
+    if(list.length)catCards.push({t:Math.max(...list.map(x=>x.t)),h:`<section class="sec"><h2>${esc(c.name)}</h2>${list.map(noteHtml).join("")}</section>`});
   });
   S.notes.filter(solo).forEach(x=>cards.push({t:x.t,h:`<section class="sec solo">${noteHtml(x)}</section>`}));
   const all=cards.concat(catCards).sort((a,b)=>b.t-a.t);
@@ -233,7 +233,7 @@ function add(){
   const sel=$("pick").value;
   const auto=sel==="__auto";
   const cat=auto?(text?classify(text):UNC):sel;
-  const n={id:Date.now().toString(36),text,cat,t:Date.now(),imgs:pend};pend=[];drawPrev();
+  const now=Date.now();const n={id:now.toString(36),text,cat,t:now,o:now,imgs:pend};pend=[];drawPrev();
   S.notes.push(n);save();$("txt").value="";fitTxt();
   render();
 }
