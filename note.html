@@ -54,8 +54,11 @@ main{flex:1;min-width:0}
 .panel button{font:inherit;font-size:13px;border:1px solid #d9c3b2;background:#fff;border-radius:8px;padding:5px 12px;cursor:pointer;color:var(--ink);white-space:nowrap}
 .panel button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
 .panel .act{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-.tb{max-width:640px;margin:10px auto 0;display:flex;gap:8px;justify-content:flex-end}
-#who{font-size:12.5px;color:var(--mute);align-self:center;margin-right:auto}
+.tb{max-width:700px;margin:10px auto 0;display:flex;gap:8px;justify-content:flex-end}
+#who{font-size:12.5px;color:var(--mute);align-self:center}
+#q{flex:1;min-width:110px;border:1px solid #e0cdbf;background:#fffdf8;border-radius:14px;padding:4px 12px;font:inherit;font-size:14px;color:var(--ink);outline:none}
+#q:focus{border-color:#c9a78f;background:#fff}
+mark{background:#ffe08a;color:inherit;border-radius:3px;padding:0 1px}
 .tb button{font:inherit;font-size:12.5px;border:0;background:none;color:var(--mute);cursor:pointer;padding:2px 6px;border-radius:6px}
 .tb button:hover{background:#efe3d8;color:var(--ink)}
 .imgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.imgs img{height:140px;max-width:100%;border-radius:8px;cursor:zoom-in;object-fit:cover}
@@ -79,7 +82,7 @@ main{flex:1;min-width:0}
       <span class="sp"></span>
       <button class="go" id="add">新增</button>
     </div>
-    <div class="tb"><button id="newcat">＋ 新增分類</button><span id="who"></span><button id="rencat">管理分類</button><button id="logout">登出</button></div>
+    <div class="tb"><button id="newcat">＋ 新增分類</button><input type="search" id="q" placeholder="🔍 搜尋記事"><span id="who"></span><button id="rencat">管理分類</button><button id="logout">登出</button></div>
   </div>
   <div class="wrap" id="wrap"></div>
 </main>
@@ -117,7 +120,12 @@ function tell(msg){openModal(`<h3>${esc(msg)}</h3><div class="act"><button class
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const urlRe=/https?:\/\/[^\s]+/g;
 const domainOf=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return null}};
-const linkify=t=>esc(t).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+let qry="",terms=[],qre=null;
+function setQuery(v){qry=v;terms=v.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  qre=terms.length?new RegExp("("+terms.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")","gi"):null}
+const hl=p=>qre?p.split(qre).map((x,i)=>i%2?`<mark>${esc(x)}</mark>`:esc(x)).join(""):esc(p);
+const linkify=t=>t.split(/(https?:\/\/[^\s]+)/g).map((p,i)=>i%2?`<a href="${esc(p)}" target="_blank" rel="noopener">${hl(p)}</a>`:hl(p)).join("");
+const matches=x=>!terms.length||terms.every(t=>((x.text||"")+" "+x.cat).toLowerCase().includes(t));
 
 function feats(text){
   const urls=text.match(urlRe)||[];
@@ -162,15 +170,16 @@ function render(){
   const solo=x=>x.cat===UNC||(x.imgs||[]).length>0;
   const cards=[],catCards=[];
   S.cats.forEach(c=>{
-    const list=S.notes.filter(x=>x.cat===c.name&&!solo(x)).sort((a,b)=>(a.o??a.t)-(b.o??b.t));
-    if(list.length)catCards.push({t:Math.max(...list.map(x=>x.t)),h:`<section class="sec"><h2>${esc(c.name)}</h2>${list.map(noteHtml).join("")}</section>`});
+    const full=S.notes.filter(x=>x.cat===c.name&&!solo(x));
+    const list=full.filter(matches).sort((a,b)=>(a.o??a.t)-(b.o??b.t));
+    if(list.length)catCards.push({t:Math.max(...full.map(x=>x.t)),h:`<section class="sec"><h2>${esc(c.name)}</h2>${list.map(noteHtml).join("")}</section>`});
   });
-  S.notes.filter(solo).forEach(x=>cards.push({t:x.t,h:`<section class="sec solo">${noteHtml(x)}</section>`}));
+  S.notes.filter(solo).filter(matches).forEach(x=>cards.push({t:x.t,h:`<section class="sec solo">${noteHtml(x)}</section>`}));
   const all=cards.concat(catCards).sort((a,b)=>b.t-a.t);
   const nc=colCount(),cols=Array.from({length:nc},()=>[]);
   all.forEach((c,i)=>cols[i%nc].push(c));
   const html=all.length?cols.map((col,ci)=>`<div class="col">${col.map((c,j)=>(j+ci)%2?c.h.replace('<section class="sec','<section class="sec alt'):c.h).join("")}</div>`).join(""):"";
-  wrap.innerHTML=html||`<div class="empty">還沒有記事，在上面輸入第一則吧。</div>`;
+  wrap.innerHTML=html||`<div class="empty">${terms.length?"找不到符合的記事":"還沒有記事，在上面輸入第一則吧。"}</div>`;
   wrap.querySelectorAll(".note").forEach(el=>{
     const id=el.dataset.id,n=S.notes.find(x=>x.id===id);
     el.querySelector("[data-d]").onclick=async()=>{if(await askYes("刪除這則記事？","刪除")){S.notes=S.notes.filter(x=>x.id!==id);save();render()}};
@@ -317,6 +326,9 @@ $("gbtn").onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider(
   if(c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")return;
   tell(c==="auth/unauthorized-domain"?"此網域尚未加入 Firebase 授權網域":c==="auth/network-request-failed"?"網路連線不穩，請再試一次":"登入失敗："+(c||e.message))});
 $("logout").onclick=()=>auth.signOut();
+$("q").addEventListener("input",e=>{if(e.isComposing)return;setQuery($("q").value);render()});
+$("q").addEventListener("compositionend",()=>{setQuery($("q").value);render()});
+$("q").addEventListener("keydown",e=>{if(e.key==="Escape"){$("q").value="";setQuery("");render()}});
 addEventListener("resize",()=>{if(colCount()!==lastNc&&!editing())render()});
 render();
 </script>
