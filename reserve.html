@@ -1,302 +1,121 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕗</text></svg>">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>會談預約總表</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons CDN -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
-        body { font-family: 'Noto Sans TC', sans-serif; }
-        .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        /* 載入動畫 */
-        .loader { border: 3px solid #f3f3f3; border-top: 3px solid #78350f; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        /* 手機版優化：縮小單元格最小寬度，讓更多天數併排 */
-        @media (max-width: 640px) {
-            .compact-table { min-width: 500px !important; }
-        }
-    </style>
+<meta charset="utf-8">
+<title>會談預約一覽表</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f8fafc;--card:#fff;--text:#1e293b;--muted:#cbd5e1;--head:#f1f5f9;--line:#e2e8f0;--x-bg:#fff1f2;--x:#e11d48;--lock-bg:#f8fafc;--accent:#92400e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--muted:#475569;--head:#273449;--line:#334155;--x-bg:#3b1722;--x:#fb7185;--lock-bg:#172033;--accent:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:8px;flex-wrap:wrap}
+h1{font-size:1.5rem;margin:0}
+.right{display:flex;align-items:center;gap:12px;font-size:.85rem}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#f59e0b;margin-right:6px}
+.dot.ok{background:#22c55e}.dot.err{background:#ef4444}
+button.reset{border:1px solid var(--line);background:var(--card);color:var(--text);padding:6px 14px;border-radius:8px;cursor:pointer}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:560px;table-layout:fixed}
+th,td{border:1px solid var(--line);text-align:center;height:72px;padding:4px}
+th{background:var(--head);height:46px}
+th:first-child,td:first-child{width:90px}
+td.p{background:var(--head);font-weight:700;color:var(--accent)}
+td.p small{display:block;font-weight:400;font-family:monospace;font-size:.7rem;color:var(--muted)}
+td.slot{cursor:pointer;user-select:none}
+td.open{color:var(--muted);font-size:.85rem}
+td.open:hover{background:var(--head)}
+td.x{background:var(--x-bg);color:var(--x);font-size:1.2rem}
+td.x small{display:block;font-size:.75rem;font-weight:700}
+td.lock{background:var(--lock-bg);cursor:not-allowed;color:var(--muted)}
+</style>
 </head>
-<body class="bg-slate-50 text-slate-800">
+<body>
+<main>
+<header>
+<h1>📅 會談預約一覽表</h1>
+<div class="right"><span><i class="dot" id="dot"></i><span id="status">連線中…</span></span><button class="reset" id="reset">重設</button></div>
+</header>
+<div class="wrap"><table id="t"></table></div>
+</main>
 
-    <div id="app" class="min-h-screen p-2 md:p-4 lg:p-6">
-        <div class="max-w-6xl mx-auto">
-            <!-- Header -->
-            <header class="mb-2 md:mb-4 flex items-center justify-between">
-                <h1 class="text-lg md:text-xl lg:text-2xl font-bold text-slate-900 flex items-center gap-2">
-                    <i data-lucide="calendar" class="text-amber-800 w-5 h-5 md:w-6 md:h-6"></i>
-                    會談預約一覽表
-                </h1>
-                <div id="status-indicator" class="flex items-center gap-2 text-xs font-medium text-slate-400">
-                    <span id="status-dot" class="w-2 h-2 md:w-2.5 md:h-2.5 rounded-full bg-slate-300 transition-colors"></span>
-                    <span id="status-text">連線中...</span>
-                </div>
-            </header>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-            <!-- Table Card -->
-            <div class="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden relative">
-                <!-- Loading Overlay -->
-                <div id="loading-overlay" class="absolute inset-0 bg-white/90 z-10 flex items-center justify-center transition-opacity duration-300">
-                    <div class="flex flex-col items-center gap-2 text-center px-4">
-                        <div id="loader-icon" class="loader"></div>
-                        <span id="loader-text" class="text-sm text-amber-900 font-medium">同步雲端資料中，請稍候...</span>
-                    </div>
-                </div>
+const firebaseConfig = {
+  apiKey: "AIzaSyB5Tmo44c4MWfedGpmjG_Pu_JzhCQST-9o",
+  authDomain: "reserve-bacf9.firebaseapp.com",
+  projectId: "reserve-bacf9",
+  storageBucket: "reserve-bacf9.firebasestorage.app",
+  messagingSenderId: "860021558334",
+  appId: "1:860021558334:web:aea28bc6cb952382f3956f"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const ref = doc(db, "reserve", "main");
 
-                <div class="overflow-x-auto">
-                    <!-- 調整 min-w 讓手機版顯示更多星期 -->
-                    <table class="w-full border-collapse table-fixed compact-table min-w-[650px]">
-                        <thead>
-                            <tr class="bg-slate-100">
-                                <th class="p-1.5 md:p-2 border-b border-r text-xs md:text-sm font-semibold text-slate-500 w-14 md:w-24">時段</th>
-                                <th class="p-1 border-b text-sm md:text-base font-bold text-slate-700">週一</th>
-                                <th class="p-1 border-b text-sm md:text-base font-bold text-slate-700">週二</th>
-                                <th class="p-1 border-b text-sm md:text-base font-bold text-slate-700">週三</th>
-                                <th class="p-1 border-b text-sm md:text-base font-bold text-slate-700">週四</th>
-                                <th class="p-1 border-b text-sm md:text-base font-bold text-slate-700">週五</th>
-                            </tr>
-                        </thead>
-                        <tbody id="table-body">
-                            <!-- 由 JS 生成 -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <p class="mt-2 text-center text-[10px] text-slate-400 md:hidden">提示：左右滑動可查看完整週五內容</p>
-        </div>
+const days = ['週一','週二','週三','週四','週五'];
+const periods = [['早修','08:00'],['1','08:40'],['2','09:30'],['3','10:30'],['4','11:20'],['午休','12:40'],['5','13:30'],['6','14:20'],['7','15:10']];
+// o=可預約 x=不可 l=鎖定
+const DEF = ['xxxoo','ooooo','ooooo','ooooo','xxxxx','oxlox','oxlxx','oxlxx','xxlxx'];
+const labels = {'0-0':'升旗','0-1':'晨會'};
 
-        <!-- Modal -->
-        <div id="modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
-                <div class="p-4 border-b flex justify-between items-center bg-[#EFEBE9]">
-                    <h3 id="modal-title" class="font-bold text-lg text-amber-900 flex items-center gap-2"></h3>
-                    <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1">
-                        <i data-lucide="x-circle"></i>
-                    </button>
-                </div>
-                
-                <div class="p-5 space-y-5">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wider">備註內容</label>
-                        <input id="note-input" type="text" autocomplete="off" class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:ring-2 focus:ring-amber-800 focus:border-amber-800 outline-none transition-all text-base">
-                    </div>
+let rows = DEF.slice();
+const $ = id => document.getElementById(id);
+function setStatus(t, cls){ $('status').textContent = t; $('dot').className = 'dot ' + (cls||''); }
 
-                    <div class="grid grid-cols-2 gap-2">
-                        <button onclick="updateStatus('booked')" class="flex flex-col items-center justify-center gap-2 p-3 rounded-lg border border-amber-100 bg-[#F5F5F5] text-amber-900 text-sm font-bold hover:border-amber-800 transition-colors">
-                            <span class="text-2xl">✨</span> 已約
-                        </button>
-                        <button onclick="updateStatus('busy')" class="flex flex-col items-center justify-center gap-2 p-3 rounded-lg border border-rose-100 bg-rose-50 text-rose-700 text-sm font-bold hover:border-rose-500 transition-colors">
-                            <i data-lucide="x-circle" class="w-6 h-6"></i> 不開放
-                        </button>
-                        <button onclick="updateStatus('pending')" class="flex flex-col items-center justify-center gap-2 p-3 rounded-lg border border-amber-500/20 bg-amber-50 text-amber-700 text-sm font-bold hover:border-amber-500 transition-colors">
-                            <i data-lucide="minus-circle" class="w-6 h-6"></i> 暫定
-                        </button>
-                        <button onclick="updateStatus('empty')" class="flex flex-col items-center justify-center gap-2 p-3 rounded-lg border border-slate-100 bg-white text-slate-500 text-sm font-bold hover:border-slate-400 transition-colors">
-                            <i data-lucide="trash-2" class="w-6 h-6"></i> 清除
-                        </button>
-                    </div>
-                </div>
+function render(){
+  let h = '<tr><th>時段</th>' + days.map(d=>`<th>${d}</th>`).join('') + '</tr>';
+  periods.forEach((p,r)=>{
+    h += `<tr><td class="p">${p[0]}<small>${p[1]}</small></td>`;
+    days.forEach((_,c)=>{
+      const v = rows[r][c], lb = labels[r+'-'+c] || '';
+      if(v==='l') h += '<td class="slot lock">🔒</td>';
+      else if(v==='x') h += `<td class="slot x" data-r="${r}" data-c="${c}">⊗${lb?`<small>${lb}</small>`:''}</td>`;
+      else h += `<td class="slot open" data-r="${r}" data-c="${c}">可預約</td>`;
+    });
+    h += '</tr>';
+  });
+  $('t').innerHTML = h;
+}
 
-                <div class="p-3 bg-slate-50 flex gap-2">
-                    <button onclick="closeModal()" class="flex-1 py-2.5 text-sm rounded-lg bg-slate-200 text-slate-700 font-bold">取消</button>
-                </div>
-            </div>
-        </div>
-    </div>
+async function push(){
+  try { await setDoc(ref, { rows }); }
+  catch(e){ console.error(e); setStatus('寫入失敗（檢查 Firestore 規則）','err'); }
+}
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+$('t').addEventListener('click', e=>{
+  const td = e.target.closest('td[data-r]'); if(!td) return;
+  const r = +td.dataset.r, c = +td.dataset.c;
+  const arr = rows[r].split('');
+  arr[c] = arr[c]==='o' ? 'x' : 'o';
+  rows[r] = arr.join('');
+  render();      // 先立即更新畫面
+  push();        // 再寫入雲端
+});
+$('reset').addEventListener('click', ()=>{
+  if(!confirm('確定要重設全部時段嗎？')) return;
+  rows = DEF.slice(); render(); push();
+});
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyB5Tmo44c4MWfedGpmjG_Pu_JzhCQST-9o",
-            authDomain: "reserve-bacf9.firebaseapp.com",
-            projectId: "reserve-bacf9",
-            storageBucket: "reserve-bacf9.firebasestorage.app",
-            messagingSenderId: "860021558334",
-            appId: "1:860021558334:web:aea28bc6cb952382f3956f"
-        };
+render();
+try { await signInAnonymously(auth); } catch(e){ console.warn('匿名登入失敗，嘗試直接連線', e); }
 
-        const appId = "reserve-bacf9";
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-
-        let appointments = {};
-        let lastUsedAnimalIndex = -1;
-        let selectedCellId = null;
-        let currentUser = null;
-
-        const animals = ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🐦', '🐤', '🦆', '🦅', '🦉', '🦇', '🐺'];
-        const days = ['週一', '週二', '週三', '週四', '週五'];
-        const timeSlots = [
-            { id: 'morning', label: '早修', time: '08:00' },
-            { id: '1', label: '1', time: '08:40' },
-            { id: '2', label: '2', time: '09:30' },
-            { id: '3', label: '3', time: '10:30' },
-            { id: '4', label: '4', time: '11:20' },
-            { id: 'noon', label: '午休', time: '12:40' },
-            { id: '5', label: '5', time: '13:30' },
-            { id: '6', label: '6', time: '14:20' },
-            { id: '7', label: '7', time: '15:10' },
-        ];
-
-        const getMainDocRef = () => doc(db, 'artifacts', appId, 'public', 'data', 'config', 'appointments_main');
-
-        async function startSystem() {
-            try {
-                await signInAnonymously(auth);
-            } catch (err) {
-                console.error("Auth Error:", err);
-                document.getElementById('loader-text').innerText = "登入失敗：請確認 Firebase Authentication 的「匿名登入」已開啟。";
-                document.getElementById('loader-text').className = "text-xs text-rose-500 font-bold px-4";
-            }
-        }
-
-        onAuthStateChanged(auth, (user) => {
-            if (user) {
-                currentUser = user;
-                document.getElementById('status-dot').className = "w-2 h-2 md:w-2.5 md:h-2.5 rounded-full bg-green-500";
-                document.getElementById('status-text').innerText = "雲端同步中";
-                setupRealtimeListeners();
-            }
-        });
-
-        function setupRealtimeListeners() {
-            const appRef = getMainDocRef();
-            onSnapshot(appRef, (docSnap) => {
-                if (docSnap.exists()) {
-                    const cloudData = docSnap.data();
-                    appointments = cloudData.data || {};
-                    lastUsedAnimalIndex = cloudData.lastIndex !== undefined ? cloudData.lastIndex : -1;
-                }
-                renderTable();
-                document.getElementById('loading-overlay').classList.add('hidden');
-            }, (error) => {
-                console.error("Firestore Error:", error);
-                document.getElementById('loader-text').innerText = "同步失敗：" + error.message;
-                document.getElementById('loader-text').className = "text-xs text-rose-500 font-bold px-4";
-            });
-        }
-
-        function isLockedSlot(day, slotId) {
-            return day === '週三' && ['noon', '5', '6', '7'].includes(slotId);
-        }
-
-        window.renderTable = function() {
-            const tbody = document.getElementById('table-body');
-            tbody.innerHTML = '';
-            timeSlots.forEach(slot => {
-                const tr = document.createElement('tr');
-                if (['noon', 'morning'].includes(slot.id)) tr.className = 'bg-slate-50/50';
-                
-                let tdHtml = `<td class="p-1 border-b border-r text-center align-middle bg-slate-50/30">
-                    <div class="font-bold text-amber-900 text-[10px] md:text-xs lg:text-sm">${slot.label}</div>
-                    <div class="text-[9px] md:text-[10px] text-slate-500 font-mono mt-0.5">${slot.time}</div>
-                </td>`;
-
-                days.forEach(day => {
-                    const cellId = `${day}-${slot.id}`;
-                    const locked = isLockedSlot(day, slot.id);
-                    const data = appointments[cellId];
-                    let content = '', bgColor = 'bg-white', textColor = 'text-slate-300', text = '可預約';
-                    
-                    if (locked) {
-                        bgColor = 'bg-slate-50';
-                        content = '<i data-lucide="lock" class="w-3.5 h-3.5 text-slate-200"></i>';
-                        text = '';
-                    } else if (data) {
-                        switch (data.status) {
-                            case 'booked':
-                                bgColor = 'bg-[#EFEBE9]'; textColor = 'text-amber-900 font-semibold';
-                                text = data.note || '已預約'; 
-                                const icon = data.animalIndex !== undefined ? animals[data.animalIndex % animals.length] : '👤';
-                                // 電腦版圖示縮小為 text-xl
-                                content = `<span class="text-lg md:text-xl mb-0.5">${icon}</span>`;
-                                break;
-                            case 'busy':
-                                bgColor = 'bg-rose-50'; textColor = 'text-rose-700 font-semibold text-[10px] md:text-xs';
-                                text = data.note || ''; content = '<i data-lucide="x-circle" class="w-4 h-4 md:w-3.5 md:h-3.5 text-rose-400 mb-0.5"></i>';
-                                break;
-                            case 'pending':
-                                bgColor = 'bg-amber-50'; textColor = 'text-amber-700 font-semibold text-[10px] md:text-xs';
-                                text = data.note || '暫定'; content = '<i data-lucide="minus-circle" class="w-4 h-4 md:w-3.5 md:h-3.5 text-amber-500 mb-0.5"></i>';
-                                break;
-                        }
-                    }
-                    
-                    // 縮減電腦版高度，從 h-24 調整為 md:h-16
-                    tdHtml += `<td onclick="handleCellClick('${day}', '${slot.id}')" class="p-0.5 border-b border-r transition-all h-14 md:h-16 ${locked ? '' : 'cursor-pointer hover:bg-slate-50'} ${bgColor}">
-                        <div class="flex flex-col items-center justify-center h-full px-0.5">
-                            ${content}
-                            <span class="text-[10px] md:text-xs text-center line-clamp-2 leading-tight ${textColor}">${text}</span>
-                        </div>
-                    </td>`;
-                });
-                tr.innerHTML = tdHtml;
-                tbody.appendChild(tr);
-            });
-            lucide.createIcons();
-        }
-
-        window.handleCellClick = (day, slotId) => {
-            if (isLockedSlot(day, slotId)) return;
-            selectedCellId = `${day}-${slotId}`;
-            const data = appointments[selectedCellId];
-            document.getElementById('modal-title').innerText = `${day} 第 ${slotId} 節`;
-            document.getElementById('note-input').value = data?.note || '';
-            document.getElementById('modal').style.display = 'flex';
-        };
-
-        window.closeModal = () => document.getElementById('modal').style.display = 'none';
-
-        window.updateStatus = async (status) => {
-            if (!selectedCellId || !currentUser) return;
-            const note = document.getElementById('note-input').value;
-            let newApps = { ...appointments };
-            let newIdx = lastUsedAnimalIndex;
-
-            if (status === 'empty') {
-                delete newApps[selectedCellId];
-            } else {
-                const cellData = { status, note: note || "" };
-                
-                if (status === 'booked') {
-                    if (newApps[selectedCellId]?.animalIndex === undefined) {
-                        newIdx++;
-                        cellData.animalIndex = newIdx;
-                    } else {
-                        cellData.animalIndex = newApps[selectedCellId].animalIndex;
-                    }
-                }
-                newApps[selectedCellId] = cellData;
-            }
-
-            try {
-                const sanitizedData = JSON.parse(JSON.stringify(newApps));
-                await setDoc(getMainDocRef(), { 
-                    data: sanitizedData,
-                    lastIndex: newIdx, 
-                    lastUpdated: new Date().toISOString() 
-                });
-                lastUsedAnimalIndex = newIdx;
-                closeModal();
-            } catch (err) { 
-                console.error("Save error:", err);
-                alert("儲存失敗：\n" + err.message); 
-            }
-        };
-
-        renderTable();
-        startSystem();
-    </script>
+onSnapshot(ref, snap=>{
+  if(snap.exists() && Array.isArray(snap.data().rows) && snap.data().rows.length===DEF.length){
+    rows = snap.data().rows; render();
+  } else if(!snap.exists()){
+    push(); // 第一次使用，建立預設資料
+  }
+  setStatus('雲端同步中','ok');
+}, err=>{
+  console.error(err);
+  setStatus('無法連線（檢查 Firestore 規則）','err');
+});
+</script>
 </body>
 </html>
-
-
