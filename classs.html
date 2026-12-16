@@ -5,26 +5,40 @@
 <title>會談預約一覽表</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--text:#1f2937;--sub:#9ca3af;--line:#eef0f3;
+:root{--bg:#f6f7f9;--card:#fff;--text:#1f2937;--sub:#9ca3af;--line:#e5e7eb;--accent:#059669;
 --ok-bg:#ecfdf5;--ok-bd:#a7f3d0;--ok-dot:#10b981;--ok-hover:#d1fae5;
---off-bg:#f3f4f6;--off-text:#c0c5cc;--lock:repeating-linear-gradient(135deg,#f3f4f6 0 6px,#eceef1 6px 12px)}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1419;--card:#181e26;--text:#e5e7eb;--sub:#6b7280;--line:#232a33;
+--off-bg:#f3f4f6;--off-text:#c0c5cc;
+--tmp-bg:#fff4e0;--tmp-text:#d97706;--tmp-bd:#fcd34d;
+--lock:repeating-linear-gradient(135deg,#f3f4f6 0 6px,#eceef1 6px 12px)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1419;--card:#181e26;--text:#e5e7eb;--sub:#6b7280;--line:#2a323d;--accent:#34d399;
 --ok-bg:#12291f;--ok-bd:#1f6f50;--ok-dot:#34d399;--ok-hover:#17382a;
---off-bg:#1f262f;--off-text:#4b5563;--lock:repeating-linear-gradient(135deg,#1f262f 0 6px,#1a2029 6px 12px)}}
+--off-bg:#1f262f;--off-text:#4b5563;
+--tmp-bg:#2b2114;--tmp-text:#f59e0b;--tmp-bd:#7a5a1a;
+--lock:repeating-linear-gradient(135deg,#1f262f 0 6px,#1a2029 6px 12px)}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
-main{max-width:1000px;margin:0 auto;padding:28px 16px}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px;flex-wrap:wrap}
+main{max-width:1000px;margin:0 auto;padding:24px 16px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap}
 h1{font-size:1.4rem;margin:0;font-weight:700}
-.right{display:flex;align-items:center;gap:12px;font-size:.8rem;color:var(--sub)}
+.right{display:flex;align-items:center;gap:10px;font-size:.8rem;color:var(--sub)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b;margin-right:6px}
 .dot.ok{background:#22c55e}.dot.err{background:#ef4444}
-button.reset{border:1px solid var(--line);background:var(--card);color:var(--sub);padding:5px 12px;border-radius:8px;cursor:pointer;font-size:.8rem}
-.legend{display:flex;gap:16px;font-size:.78rem;color:var(--sub);margin:0 0 10px 4px}
+button{font:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);padding:5px 12px;border-radius:8px;font-size:.8rem}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.weeknav{display:flex;align-items:center;gap:6px}
+.weeknav .lbl{min-width:120px;text-align:center;font-weight:600;font-size:.95rem}
+.segs{display:flex;gap:8px;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--sub);padding:5px 12px;border-radius:8px;font-size:.82rem}
+.seg button.on{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.note{font-size:.78rem;color:var(--sub);margin:0 0 8px 4px;min-height:1.1em}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:var(--sub);margin:0 0 10px 4px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:5px}
 .wrap{background:var(--card);border-radius:16px;padding:8px 10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 table{border-collapse:separate;border-spacing:6px;width:100%;table-layout:fixed}
-th{font-weight:600;font-size:.85rem;color:var(--sub);height:32px}
+th{font-weight:600;font-size:.85rem;color:var(--sub);height:38px;line-height:1.15}
+th small{display:block;font-weight:400;font-size:.7rem}
 th:first-child,td:first-child{width:64px}
 td{height:50px;padding:0;text-align:center;border-radius:10px}
 td.p{font-weight:700;font-size:.95rem;line-height:1.15}
@@ -32,9 +46,11 @@ td.p small{display:block;font-weight:400;font-size:.65rem;color:var(--sub);font-
 td.slot{user-select:none;transition:background .12s}
 td.open{background:var(--ok-bg);border:1px solid var(--ok-bd);cursor:pointer}
 td.open:hover{background:var(--ok-hover)}
+td.open.exc{border-style:dashed}
 td.open b{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok-dot)}
 td.x{background:var(--off-bg);color:var(--off-text);cursor:pointer;font-size:.8rem}
 td.x small{display:block;font-size:.65rem;margin-top:1px}
+td.tmp{background:var(--tmp-bg);color:var(--tmp-text);border:1px solid var(--tmp-bd);cursor:pointer;font-size:.8rem}
 td.lock{background:var(--lock);cursor:not-allowed}
 @media (max-width:600px){
  main{padding:12px 6px}
@@ -42,13 +58,14 @@ td.lock{background:var(--lock);cursor:not-allowed}
  .wrap{padding:4px 4px 8px;border-radius:12px}
  table{border-spacing:3px}
  th:first-child,td:first-child{width:40px}
- th{font-size:.75rem;height:26px}
+ th{font-size:.72rem;height:34px}th small{font-size:.58rem}
  td{height:40px;border-radius:7px}
- td.p{font-size:.8rem}
- td.p small{font-size:.5rem}
- td.x{font-size:.7rem}td.x small{font-size:.55rem}
+ td.p{font-size:.8rem}td.p small{font-size:.5rem}
+ td.x,td.tmp{font-size:.7rem}td.x small{font-size:.55rem}
  .right{font-size:.7rem;gap:6px}
- button.reset{padding:3px 8px;font-size:.7rem}
+ .btn{padding:3px 8px;font-size:.72rem}
+ .weeknav .lbl{min-width:96px;font-size:.82rem}
+ .seg button{padding:4px 9px;font-size:.75rem}
 }
 </style>
 </head>
@@ -56,16 +73,35 @@ td.lock{background:var(--lock);cursor:not-allowed}
 <main>
 <header>
 <h1>📅 會談預約一覽表</h1>
-<div class="right"><span><i class="dot" id="dot"></i><span id="status">連線中…</span></span><button class="reset" id="reset">重設</button></div>
+<div class="right"><span><i class="dot" id="dot"></i><span id="status">連線中…</span></span><button class="btn" id="reset"></button></div>
 </header>
-<div class="legend"><span><i style="background:var(--ok-bg);border:1px solid var(--ok-bd)"></i>可預約</span><span><i style="background:var(--off-bg)"></i>不可預約</span></div>
+
+<div class="bar">
+ <div class="weeknav">
+  <button class="btn" id="prev">◀</button>
+  <span class="lbl" id="wlabel"></span>
+  <button class="btn" id="next">▶</button>
+  <button class="btn" id="today">本週</button>
+ </div>
+ <div class="segs">
+  <div class="seg"><button id="mWeek" class="on">本週調整</button><button id="mFixed">固定設定</button></div>
+  <div class="seg"><button id="tC" class="on">💬 會談</button><button id="tX">✕ 不可</button></div>
+ </div>
+</div>
+<p class="note" id="note"></p>
+<div class="legend">
+ <span><i style="background:var(--ok-bg);border:1px solid var(--ok-bd)"></i>可預約</span>
+ <span><i style="background:var(--off-bg)"></i>固定不可</span>
+ <span><i style="background:var(--tmp-bg);border:1px solid var(--tmp-bd)"></i>本週臨時不可</span>
+ <span>💬 會談</span>
+</div>
 <div class="wrap"><table id="t"></table></div>
 </main>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, doc, onSnapshot, setDoc, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyB5Tmo44c4MWfedGpmjG_Pu_JzhCQST-9o",
@@ -82,56 +118,134 @@ const ref = doc(db, "reserve", "main");
 
 const days = ['週一','週二','週三','週四','週五'];
 const periods = [['早修','08:00'],['1','08:40'],['2','09:30'],['3','10:30'],['4','11:20'],['午休','12:40'],['5','13:30'],['6','14:20'],['7','15:10']];
-// o=可預約 x=不可 l=鎖定
-const DEF = ['xxxoo','ooooo','ooooo','ooooo','xxxxx','oxlox','oxlxx','oxlxx','xxlxx'];
+// o=可預約 x=不可 c=會談💬 l=鎖定（不可更動）
+const DEF = ['xxooo','ooooo','ooooo','ooooo','xxxxx','ooloo','ooloo','ooloo','xxlxx'];
+const VER = 2; // 預設版本：改了預設值就把數字加 1，雲端固定時段會重設一次
 const labels = {'0-0':'升旗','0-1':'晨會'};
 
-let rows = DEF.slice();
+let base = DEF.slice();   // 每週固定
+let over = {};            // 臨時調整：{ '2026-12-14': {'3-1':'x', ...} }
+let tool = 'c';           // 點擊時套用：c=會談 x=不可
+let mode = 'week';        // week | fixed
+let monday = getMonday(new Date());
 const $ = id => document.getElementById(id);
+
+function getMonday(d){ const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); const w=(x.getDay()+6)%7; x.setDate(x.getDate()-w); return x; }
+const pad = n => String(n).padStart(2,'0');
+const wkKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fmt = d => `${d.getMonth()+1}/${d.getDate()}`;
+const addDays = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
 function setStatus(t, cls){ $('status').textContent = t; $('dot').className = 'dot ' + (cls||''); }
 
+function effective(r,c){
+  const b = base[r][c];
+  if(b==='l') return 'l';
+  if(mode==='fixed') return b;
+  const o = (over[wkKey(monday)]||{})[r+'-'+c];
+  return o || b;
+}
+
+// 會談前後一節自動不可（午休算獨立一節）
+function buffers(){
+  const map = {};
+  for(let c=0;c<5;c++) for(let r=0;r<periods.length;r++){
+    if(effective(r,c)!=='c') continue;
+    const type = (mode==='fixed' || base[r][c]==='c') ? 'fixed' : 'tmp';
+    [r-1,r+1].forEach(rr=>{
+      if(rr<0||rr>=periods.length||effective(rr,c)!=='o') return;
+      const k = rr+'-'+c;
+      map[k] = map[k]==='fixed' ? 'fixed' : type;
+    });
+  }
+  return map;
+}
+
 function render(){
-  let h = '<tr><th>時段</th>' + days.map(d=>`<th>${d}</th>`).join('') + '</tr>';
+  const isWeek = mode==='week';
+  $('mWeek').classList.toggle('on', isWeek);
+  $('mFixed').classList.toggle('on', !isWeek);
+  $('tC').classList.toggle('on', tool==='c');
+  $('tX').classList.toggle('on', tool==='x');
+  $('wlabel').textContent = `${fmt(monday)} – ${fmt(addDays(monday,4))}`;
+  $('today').style.visibility = wkKey(monday)===wkKey(getMonday(new Date())) ? 'hidden' : 'visible';
+  $('note').textContent = (isWeek ? '只調整這一週（臨時）' : '修改每週固定的時段') + '：點擊格子標記' + (tool==='c' ? '會談，前後節會自動不可' : '不可預約') + '，再點一次取消';
+  $('reset').textContent = isWeek ? '清除本週調整' : '重設固定';
+
+  const buf = buffers();
+  let h = '<tr><th>時段</th>' + days.map((d,c)=>`<th>${d}${isWeek?`<small>${fmt(addDays(monday,c))}</small>`:''}</th>`).join('') + '</tr>';
   periods.forEach((p,r)=>{
     h += `<tr><td class="p">${p[0]}<small>${p[1]}</small></td>`;
     days.forEach((_,c)=>{
-      const v = rows[r][c], lb = labels[r+'-'+c] || '';
+      const v = effective(r,c), b = base[r][c], lb = labels[r+'-'+c] || '';
+      const at = `data-r="${r}" data-c="${c}"`;
       if(v==='l') h += '<td class="slot lock"></td>';
-      else if(v==='x') h += `<td class="slot x" data-r="${r}" data-c="${c}">✕${lb?`<small>${lb}</small>`:''}</td>`;
-      else h += `<td class="slot open" data-r="${r}" data-c="${c}" title="可預約"><b></b></td>`;
+      else if(v==='x' || v==='c'){
+        const icon = v==='c' ? '💬' : '✕';
+        const cls = b===v ? 'x' : 'tmp';
+        h += `<td class="slot ${cls}" ${at}>${icon}${v==='x'&&lb?`<small>${lb}</small>`:''}</td>`;
+      }
+      else if(buf[r+'-'+c]) h += `<td class="slot ${buf[r+'-'+c]==='fixed'?'x':'tmp'}" title="會談前後節，自動不可預約">✕</td>`;
+      else h += `<td class="slot open${b!=='o'?' exc':''}" ${at}><b></b></td>`;
     });
     h += '</tr>';
   });
   $('t').innerHTML = h;
 }
 
-async function push(){
-  try { await setDoc(ref, { rows }); }
-  catch(e){ console.error(e); setStatus('寫入失敗（檢查 Firestore 規則）','err'); }
-}
+async function guard(p){ try{ await p; } catch(e){ console.error(e); setStatus('寫入失敗（檢查 Firestore 規則）','err'); } }
 
 $('t').addEventListener('click', e=>{
   const td = e.target.closest('td[data-r]'); if(!td) return;
-  const r = +td.dataset.r, c = +td.dataset.c;
-  const arr = rows[r].split('');
-  arr[c] = arr[c]==='o' ? 'x' : 'o';
-  rows[r] = arr.join('');
-  render();      // 先立即更新畫面
-  push();        // 再寫入雲端
+  const r = +td.dataset.r, c = +td.dataset.c, key = r+'-'+c;
+  if(mode==='fixed'){
+    const arr = base[r].split(''); arr[c] = arr[c]===tool ? 'o' : tool; base[r] = arr.join('');
+    render();
+    guard(setDoc(ref, { rows: base }, { merge:true }));
+  } else {
+    const wk = wkKey(monday), b = base[r][c];
+    const nv = effective(r,c)===tool ? 'o' : tool;
+    over[wk] = over[wk] || {};
+    if(nv===b){
+      delete over[wk][key]; render();
+      guard(updateDoc(ref, { [`over.${wk}.${key}`]: deleteField() }));
+    } else {
+      over[wk][key] = nv; render();
+      guard(setDoc(ref, { over: { [wk]: { [key]: nv } } }, { merge:true }));
+    }
+  }
 });
+
 $('reset').addEventListener('click', ()=>{
-  if(!confirm('確定要重設全部時段嗎？')) return;
-  rows = DEF.slice(); render(); push();
+  if(mode==='fixed'){
+    if(!confirm('確定要把每週固定時段重設為預設值嗎？')) return;
+    base = DEF.slice(); render(); guard(setDoc(ref, { rows: base, ver: VER }, { merge:true }));
+  } else {
+    if(!confirm('確定要清除這一週的所有臨時調整嗎？')) return;
+    const wk = wkKey(monday); delete over[wk]; render();
+    guard(updateDoc(ref, { [`over.${wk}`]: deleteField() }));
+  }
 });
+
+$('prev').onclick = ()=>{ monday = addDays(monday,-7); render(); };
+$('next').onclick = ()=>{ monday = addDays(monday,7); render(); };
+$('today').onclick = ()=>{ monday = getMonday(new Date()); render(); };
+$('mWeek').onclick = ()=>{ mode='week'; render(); };
+$('mFixed').onclick = ()=>{ mode='fixed'; render(); };
+$('tC').onclick = ()=>{ tool='c'; render(); };
+$('tX').onclick = ()=>{ tool='x'; render(); };
 
 render();
 try { await signInAnonymously(auth); } catch(e){ console.warn('匿名登入失敗，嘗試直接連線', e); }
 
 onSnapshot(ref, snap=>{
-  if(snap.exists() && Array.isArray(snap.data().rows) && snap.data().rows.length===DEF.length){
-    rows = snap.data().rows; render();
-  } else if(!snap.exists()){
-    push(); // 第一次使用，建立預設資料
+  if(snap.exists()){
+    const d = snap.data();
+    if(d.ver !== VER){ base = DEF.slice(); guard(setDoc(ref, { rows: DEF, ver: VER }, { merge:true })); }
+    else if(Array.isArray(d.rows) && d.rows.length===DEF.length) base = d.rows;
+    over = d.over || {};
+    render();
+  } else {
+    guard(setDoc(ref, { rows: DEF, ver: VER }));
   }
   setStatus('雲端同步中','ok');
 }, err=>{
