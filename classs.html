@@ -88,7 +88,6 @@ td.lock{background:var(--lock);cursor:not-allowed}
   <div class="seg"><button id="tC" class="on">💬 會談</button><button id="tX">✕ 不可</button></div>
  </div>
 </div>
-<p class="note" id="note"></p>
 <div class="legend">
  <span><i style="background:var(--ok-bg);border:1px solid var(--ok-bd)"></i>可預約</span>
  <span><i style="background:var(--off-bg)"></i>固定不可</span>
@@ -168,7 +167,6 @@ function render(){
   $('tX').classList.toggle('on', tool==='x');
   $('wlabel').textContent = `${fmt(monday)} – ${fmt(addDays(monday,4))}`;
   $('today').style.visibility = wkKey(monday)===wkKey(getMonday(new Date())) ? 'hidden' : 'visible';
-  $('note').textContent = (isWeek ? '只調整這一週（臨時）' : '修改每週固定的時段') + '：點擊格子標記' + (tool==='c' ? '會談，前後節會自動不可' : '不可預約') + '，再點一次取消';
   $('reset').textContent = isWeek ? '清除本週調整' : '重設固定';
 
   const buf = buffers();
