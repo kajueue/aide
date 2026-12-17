@@ -176,7 +176,7 @@ function render(){
   const buf = buffers();
   let h = '<tr><th>時段</th>' + days.map((d,c)=>`<th>${d}${isWeek?`<small>${fmt(addDays(monday,c))}</small>`:''}</th>`).join('') + '</tr>';
   periods.forEach((p,r)=>{
-    if(r===1||r===5) h += '<tr class="sep"><td colspan="6"></td></tr>';
+    if(r===1||r===5||r===6) h += '<tr class="sep"><td colspan="6"></td></tr>';
     const lab = /^\d+$/.test(p[0]) ? `<span class="num">${p[0]}</span>` : `<span class="nm">${p[0]}</span>`;
     h += `<tr><td class="p">${lab}<small>${p[1]}</small></td>`;
     days.forEach((_,c)=>{
