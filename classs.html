@@ -54,6 +54,7 @@ td.open b{display:inline-block;width:8px;height:8px;border-radius:50%;background
 td.x{background:var(--off-bg);color:var(--off-text);cursor:pointer;font-size:.8rem}
 td.x small{display:block;font-size:.65rem;margin-top:1px}
 td.tmp{background:var(--tmp-bg);color:var(--tmp-text);border:1px solid var(--tmp-bd);cursor:pointer;font-size:.8rem}
+td.x.sync{cursor:default}
 td.lock{background:var(--lock);cursor:not-allowed}
 @media (max-width:600px){
  main{padding:12px 6px}
@@ -127,7 +128,8 @@ const VER = 2; // 預設版本：改了預設值就把數字加 1，雲端固定
 const labels = {'0-0':'升旗','0-1':'晨會'};
 
 let base = DEF.slice();   // 每週固定
-let over = {};            // 臨時調整：{ '2026-12-14': {'3-1':'x', ...} }
+let over = {};
+let sess = {};            // 來自工作日代辦清單的會談：{ '2026-12-17_3': true }            // 臨時調整：{ '2026-12-14': {'3-1':'x', ...} }
 let tool = 'c';           // 點擊時套用：c=會談 x=不可
 let mode = 'week';        // week | fixed
 let monday = getMonday(new Date());
@@ -140,10 +142,12 @@ const fmt = d => `${d.getMonth()+1}/${d.getDate()}`;
 const addDays = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
 function setStatus(t, cls){ $('status').textContent = t; $('dot').className = 'dot ' + (cls||''); }
 
+const sessKey = (r,c) => wkKey(addDays(monday,c)) + '_' + r;
 function effective(r,c){
   const b = base[r][c];
   if(b==='l') return 'l';
   if(mode==='fixed') return b;
+  if(sess[sessKey(r,c)]) return 'c';
   const o = (over[wkKey(monday)]||{})[r+'-'+c];
   return o || b;
 }
@@ -186,7 +190,8 @@ function render(){
       else if(v==='x' || v==='c'){
         const icon = v==='c' ? '💬' : '✕';
         const cls = 'x';
-        h += `<td class="slot ${cls}" ${at}>${icon}${v==='x'&&lb?`<small>${lb}</small>`:''}</td>`;
+        const synced = isWeek && v==='c' && sess[sessKey(r,c)];
+        h += `<td class="slot ${cls}${synced?' sync':''}" ${synced?'title="來自工作日代辦清單"':at}>${icon}${v==='x'&&lb?`<small>${lb}</small>`:''}</td>`;
       }
       else if(buf[r+'-'+c]) h += `<td class="slot x" title="會談前後節，自動不可預約">✕</td>`;
       else h += `<td class="slot open${b!=='o'?' exc':''}" ${at}><b></b></td>`;
@@ -240,6 +245,11 @@ $('tX').onclick = ()=>{ tool='x'; render(); };
 
 render();
 try { await signInAnonymously(auth); } catch(e){ console.warn('匿名登入失敗，嘗試直接連線', e); }
+
+onSnapshot(doc(db, "reserve", "sessions"), snap=>{
+  sess = snap.exists() ? (snap.data().items || {}) : {};
+  render();
+}, err=>console.error(err));
 
 onSnapshot(ref, snap=>{
   if(snap.exists()){
