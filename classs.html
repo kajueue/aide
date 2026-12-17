@@ -95,8 +95,7 @@ td.lock{background:var(--lock);cursor:not-allowed}
 </div>
 <div class="legend">
  <span><i style="background:var(--ok-bg);border:1px solid var(--ok-bd)"></i>可預約</span>
- <span><i style="background:var(--off-bg)"></i>固定不可</span>
- <span><i style="background:var(--tmp-bg);border:1px solid var(--tmp-bd)"></i>本週臨時不可</span>
+ <span><i style="background:var(--off-bg)"></i>不可預約</span>
  <span>💬 會談</span>
 </div>
 <div class="wrap"><table id="t"></table></div>
@@ -177,7 +176,7 @@ function render(){
   const buf = buffers();
   let h = '<tr><th>時段</th>' + days.map((d,c)=>`<th>${d}${isWeek?`<small>${fmt(addDays(monday,c))}</small>`:''}</th>`).join('') + '</tr>';
   periods.forEach((p,r)=>{
-    if(r===1||r===5|) h += '<tr class="sep"><td colspan="6"></td></tr>';
+    if(r===1||r===5) h += '<tr class="sep"><td colspan="6"></td></tr>';
     const lab = /^\d+$/.test(p[0]) ? `<span class="num">${p[0]}</span>` : `<span class="nm">${p[0]}</span>`;
     h += `<tr><td class="p">${lab}<small>${p[1]}</small></td>`;
     days.forEach((_,c)=>{
@@ -186,10 +185,10 @@ function render(){
       if(v==='l') h += '<td class="slot lock"></td>';
       else if(v==='x' || v==='c'){
         const icon = v==='c' ? '💬' : '✕';
-        const cls = b===v ? 'x' : 'tmp';
+        const cls = 'x';
         h += `<td class="slot ${cls}" ${at}>${icon}${v==='x'&&lb?`<small>${lb}</small>`:''}</td>`;
       }
-      else if(buf[r+'-'+c]) h += `<td class="slot ${buf[r+'-'+c]==='fixed'?'x':'tmp'}" title="會談前後節，自動不可預約">✕</td>`;
+      else if(buf[r+'-'+c]) h += `<td class="slot x" title="會談前後節，自動不可預約">✕</td>`;
       else h += `<td class="slot open${b!=='o'?' exc':''}" ${at}><b></b></td>`;
     });
     h += '</tr>';
