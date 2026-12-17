@@ -43,6 +43,9 @@ th:first-child,td:first-child{width:64px}
 td{height:50px;padding:0;text-align:center;border-radius:10px}
 td.p{font-weight:700;font-size:.95rem;line-height:1.15}
 td.p small{display:block;font-weight:400;font-size:.65rem;color:var(--sub);font-family:monospace}
+tr.sep td{height:10px;border-radius:0;background:linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat}
+.num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--line);color:var(--text);font-weight:700;font-size:.95rem}
+.nm{font-size:.8rem;font-weight:600;color:var(--sub)}
 td.slot{user-select:none;transition:background .12s}
 td.open{background:var(--ok-bg);border:1px solid var(--ok-bd);cursor:pointer}
 td.open:hover{background:var(--ok-hover)}
@@ -61,6 +64,8 @@ td.lock{background:var(--lock);cursor:not-allowed}
  th{font-size:.72rem;height:34px}th small{font-size:.58rem}
  td{height:40px;border-radius:7px}
  td.p{font-size:.8rem}td.p small{font-size:.5rem}
+ tr.sep td{height:6px}
+ .num{width:22px;height:22px;font-size:.8rem}.nm{font-size:.7rem}
  td.x,td.tmp{font-size:.7rem}td.x small{font-size:.55rem}
  .right{font-size:.7rem;gap:6px}
  .btn{padding:3px 8px;font-size:.72rem}
@@ -172,7 +177,9 @@ function render(){
   const buf = buffers();
   let h = '<tr><th>時段</th>' + days.map((d,c)=>`<th>${d}${isWeek?`<small>${fmt(addDays(monday,c))}</small>`:''}</th>`).join('') + '</tr>';
   periods.forEach((p,r)=>{
-    h += `<tr><td class="p">${p[0]}<small>${p[1]}</small></td>`;
+    if(r===1||r===5||r===6) h += '<tr class="sep"><td colspan="6"></td></tr>';
+    const lab = /^\d+$/.test(p[0]) ? `<span class="num">${p[0]}</span>` : `<span class="nm">${p[0]}</span>`;
+    h += `<tr><td class="p">${lab}<small>${p[1]}</small></td>`;
     days.forEach((_,c)=>{
       const v = effective(r,c), b = base[r][c], lb = labels[r+'-'+c] || '';
       const at = `data-r="${r}" data-c="${c}"`;
