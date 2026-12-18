@@ -225,7 +225,7 @@
  <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
     import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
-    import { getFirestore, collection, doc, addDoc, onSnapshot, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+    import { getFirestore, collection, doc, addDoc, updateDoc, onSnapshot, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
     const firebaseConfig = {
         apiKey: "AIzaSyCbbOuuPkrHHUENvvrygkmWGTl-na4zl7s",
@@ -375,6 +375,29 @@
         }
     }
 
+    // --- 點分數直接修改 ---
+    window.editRating = function(docId, el) {
+        const rec = allRecords.find(r => r.id === docId);
+        if (!rec) return;
+        const sel = document.createElement('select');
+        sel.className = 'text-[16px] font-bold rounded px-1 py-0.5';
+        sel.innerHTML = [1,2,3,4,5].map(n => `<option value="${n}" ${n === rec.rating ? 'selected' : ''}>${n}</option>`).join('');
+        el.replaceWith(sel);
+        sel.focus();
+        sel.onchange = async () => {
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'records', docId);
+                await updateDoc(docRef, { rating: parseInt(sel.value) });
+                showToast("✅ 分數已更新");
+            } catch (e) {
+                console.error(e);
+                showToast("❌ 更新失敗");
+                renderHistory();
+            }
+        };
+        sel.onblur = () => renderHistory();
+    };
+
     function renderHistory() {
         const list = document.getElementById('historyList');
         if (allRecords.length === 0) {
@@ -399,7 +422,7 @@
                     </div>
                 </div>
                 <div class="flex items-center space-x-3 ml-4">
-                    <span class="text-[16px] font-black ${r.rating >= 4 ? 'text-green-500' : r.rating <= 2 ? 'text-red-400' : 'text-orange-400'}">${r.rating}</span>
+                    <span onclick="editRating('${r.id}', this)" title="點擊修改分數" class="cursor-pointer hover:underline text-[16px] font-black ${r.rating >= 4 ? 'text-green-500' : r.rating <= 2 ? 'text-red-400' : 'text-orange-400'}">${r.rating}</span>
                     <button onclick="deleteRecord('${r.id}')" class="text-gray-300 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                     </button>
