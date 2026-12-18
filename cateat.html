@@ -381,7 +381,7 @@
         if (!rec) return;
         const sel = document.createElement('select');
         sel.className = 'text-[16px] font-bold rounded px-1 py-0.5';
-        sel.innerHTML = [1,2,3,4,5].map(n => `<option value="${n}" ${n === rec.rating ? 'selected' : ''}>${n}</option>`).join('');
+        sel.innerHTML = [5,4,3,2,1].map(n => `<option value="${n}" ${n === rec.rating ? 'selected' : ''}>${n}</option>`).join('');
         el.replaceWith(sel);
         sel.focus();
         sel.onchange = async () => {
