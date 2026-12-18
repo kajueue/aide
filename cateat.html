@@ -389,7 +389,6 @@
         });
 
         const firstFive = displayData.slice(0, 5);
-        const remaining = displayData.slice(5);
 
         const recordToHtml = (r) => `
             <div class="py-2 flex justify-between items-center group border-b border-gray-50 last:border-0">
@@ -407,18 +406,7 @@
                 </div>
             </div>`;
 
-        let html = firstFive.map(recordToHtml).join('');
-        if (remaining.length > 0) {
-            html += `
-                <details class="group">
-                    <summary class="list-none cursor-pointer py-3 text-center outline-none">
-                        <span class="text-gray-400 text-[14px] font-bold group-open:hidden">查看更多歷史紀錄 (+${remaining.length})</span>
-                        <span class="text-gray-400 text-[14px] font-bold hidden group-open:inline">收合紀錄</span>
-                    </summary>
-                    <div class="pb-2">${remaining.map(recordToHtml).join('')}</div>
-                </details>`;
-        }
-        list.innerHTML = html;
+        list.innerHTML = firstFive.map(recordToHtml).join('');
     }
 
     function renderAnalysis() {
