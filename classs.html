@@ -34,6 +34,9 @@ button{font:inherit;cursor:pointer}
 .seg button{border:0;background:transparent;color:var(--sub);padding:5px 12px;border-radius:8px;font-size:.82rem}
 .seg button.on{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.1)}
 .note{font-size:.78rem;color:var(--sub);margin:0 0 8px 4px;min-height:1.1em}
+.foot{text-align:right;margin-top:10px}
+.linkbtn{border:0;background:none;color:var(--sub);font-size:.75rem;text-decoration:underline;cursor:pointer;opacity:.7;padding:4px}
+.linkbtn:hover{opacity:1}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:var(--sub);margin:0 0 10px 4px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:5px}
 .wrap{background:var(--card);border-radius:16px;padding:8px 10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
@@ -80,7 +83,7 @@ td.lock{background:var(--lock);cursor:not-allowed}
 <main>
 <header>
 <h1>📅 會談預約一覽表</h1>
-<div class="right"><span><i class="dot" id="dot"></i><span id="status">連線中…</span></span><button class="btn" id="reset"></button></div>
+<div class="right"><span><i class="dot" id="dot"></i><span id="status">連線中…</span></span></div>
 </header>
 
 <div class="bar">
@@ -101,6 +104,7 @@ td.lock{background:var(--lock);cursor:not-allowed}
  <span>💬 會談</span>
 </div>
 <div class="wrap"><table id="t"></table></div>
+<div class="foot"><button class="linkbtn" id="reset"></button></div>
 </main>
 
 <script type="module">
