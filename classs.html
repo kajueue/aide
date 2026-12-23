@@ -58,7 +58,6 @@ td.open b{display:inline-block;width:8px;height:8px;border-radius:50%;background
 td.x{background:var(--off-bg);color:var(--off-text);cursor:pointer;font-size:.8rem}
 td.x small{display:block;font-size:.65rem;margin-top:1px}
 td.tmp{background:var(--tmp-bg);color:var(--tmp-text);border:1px solid var(--tmp-bd);cursor:pointer;font-size:.8rem}
-td.x.sync{cursor:default}
 td.lock{background:var(--lock);cursor:not-allowed}
 @media (max-width:600px){
  main{padding:12px 6px}
@@ -98,11 +97,6 @@ td.lock{background:var(--lock);cursor:not-allowed}
   <div class="seg"><button id="tC" class="on">💬 會談</button><button id="tX">✕ 不可</button></div>
  </div>
 </div>
-<div class="legend">
- <span><i style="background:var(--ok-bg);border:1px solid var(--ok-bd)"></i>可預約</span>
- <span><i style="background:var(--off-bg)"></i>不可預約</span>
- <span>💬 會談</span>
-</div>
 <div class="wrap"><table id="t"></table></div>
 <div class="foot"><button class="linkbtn" id="reset"></button></div>
 </main>
@@ -135,6 +129,7 @@ const labels = {'0-0':'升旗','0-1':'晨會'};
 
 let base = DEF.slice();   // 每週固定
 let over = {};
+let cancel = {};          // 等待代辦清單移除的會談
 let req = {};             // 等待代辦清單建立的會談請求
 let sess = {};            // 來自工作日代辦清單的會談：{ '2026-12-17_3': true }            // 臨時調整：{ '2026-12-14': {'3-1':'x', ...} }
 let tool = 'c';           // 點擊時套用：c=會談 x=不可
@@ -154,7 +149,7 @@ function effective(r,c){
   const b = base[r][c];
   if(b==='l') return 'l';
   if(mode==='fixed') return b;
-  if(sess[sessKey(r,c)] || req[sessKey(r,c)]) return 'c';
+  if((sess[sessKey(r,c)] && !cancel[sessKey(r,c)]) || req[sessKey(r,c)]) return 'c';
   const o = (over[wkKey(monday)]||{})[r+'-'+c];
   return o || b;
 }
@@ -197,8 +192,7 @@ function render(){
       else if(v==='x' || v==='c'){
         const icon = v==='c' ? '💬' : '✕';
         const cls = 'x';
-        const synced = isWeek && v==='c' && sess[sessKey(r,c)];
-        h += `<td class="slot ${cls}${synced?' sync':''}" ${synced?'title="來自工作日代辦清單"':at}>${icon}${v==='x'&&lb?`<small>${lb}</small>`:''}</td>`;
+        h += `<td class="slot ${cls}" ${at}>${icon}${v==='x'&&lb?`<small>${lb}</small>`:''}</td>`;
       }
       else if(buf[r+'-'+c]) h += `<td class="slot x" title="會談前後節，自動不可預約">✕</td>`;
       else h += `<td class="slot open${b!=='o'?' exc':''}" ${at}><b></b></td>`;
@@ -218,10 +212,20 @@ $('t').addEventListener('click', e=>{
     render();
     guard(setDoc(ref, { rows: base }, { merge:true }));
   } else {
-    if(tool==='c'){
-      const dk = sessKey(r,c);
-      if(req[dk]){ delete req[dk]; render(); guard(updateDoc(reqRef, new FieldPath('items',dk), deleteField())); return; }
-      if(effective(r,c)!=='c'){ req[dk]=true; render(); guard(setDoc(reqRef, { items:{ [dk]:true } }, { merge:true })); return; }
+    const dk = sessKey(r,c);
+    if(req[dk]){   // 尚未建立的新增請求 → 取消
+      delete req[dk]; render(); guard(updateDoc(reqRef, new FieldPath('items',dk), deleteField())); return;
+    }
+    if(sess[dk] && !cancel[dk]){   // 已同步的會談 → 請代辦清單移除
+      if(tool==='c'){ cancel[dk]=true; render(); guard(setDoc(reqRef, { cancel:{ [dk]:true } }, { merge:true })); }
+      return;
+    }
+    if(cancel[dk]){   // 尚未處理的移除請求 → 反悔
+      if(tool==='c'){ delete cancel[dk]; render(); guard(updateDoc(reqRef, new FieldPath('cancel',dk), deleteField())); }
+      return;
+    }
+    if(tool==='c' && effective(r,c)!=='c'){
+      req[dk]=true; render(); guard(setDoc(reqRef, { items:{ [dk]:true } }, { merge:true })); return;
     }
     const wk = wkKey(monday), b = base[r][c];
     const nv = effective(r,c)===tool ? 'o' : tool;
@@ -260,6 +264,7 @@ try { await signInAnonymously(auth); } catch(e){ console.warn('匿名登入失�
 
 onSnapshot(reqRef, snap=>{
   req = snap.exists() ? (snap.data().items || {}) : {};
+  cancel = snap.exists() ? (snap.data().cancel || {}) : {};
   render();
 }, err=>console.error(err));
 
