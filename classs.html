@@ -2,9 +2,9 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<title>會談預約表</title>
-<link class="icon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>">
+<title>會談預約一覽表</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>">
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--text:#1f2937;--sub:#9ca3af;--line:#e5e7eb;--accent:#059669;
 --ok-bg:#ecfdf5;--ok-bd:#a7f3d0;--ok-dot:#10b981;--ok-hover:#d1fae5;
@@ -106,7 +106,7 @@ td.lock{background:var(--lock);cursor:not-allowed}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, onSnapshot, setDoc, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, doc, onSnapshot, setDoc, updateDoc, deleteField, FieldPath } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyB5Tmo44c4MWfedGpmjG_Pu_JzhCQST-9o",
@@ -120,6 +120,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const ref = doc(db, "reserve", "main");
+const reqRef = doc(db, "reserve", "requests");
 
 const days = ['週一','週二','週三','週四','週五'];
 const periods = [['早修','08:00'],['1','08:40'],['2','09:30'],['3','10:30'],['4','11:20'],['午休','12:40'],['5','13:30'],['6','14:20'],['7','15:10']];
@@ -130,6 +131,7 @@ const labels = {'0-0':'升旗','0-1':'晨會'};
 
 let base = DEF.slice();   // 每週固定
 let over = {};
+let req = {};             // 等待代辦清單建立的會談請求
 let sess = {};            // 來自工作日代辦清單的會談：{ '2026-12-17_3': true }            // 臨時調整：{ '2026-12-14': {'3-1':'x', ...} }
 let tool = 'c';           // 點擊時套用：c=會談 x=不可
 let mode = 'week';        // week | fixed
@@ -148,7 +150,7 @@ function effective(r,c){
   const b = base[r][c];
   if(b==='l') return 'l';
   if(mode==='fixed') return b;
-  if(sess[sessKey(r,c)]) return 'c';
+  if(sess[sessKey(r,c)] || req[sessKey(r,c)]) return 'c';
   const o = (over[wkKey(monday)]||{})[r+'-'+c];
   return o || b;
 }
@@ -212,6 +214,11 @@ $('t').addEventListener('click', e=>{
     render();
     guard(setDoc(ref, { rows: base }, { merge:true }));
   } else {
+    if(tool==='c'){
+      const dk = sessKey(r,c);
+      if(req[dk]){ delete req[dk]; render(); guard(updateDoc(reqRef, new FieldPath('items',dk), deleteField())); return; }
+      if(effective(r,c)!=='c'){ req[dk]=true; render(); guard(setDoc(reqRef, { items:{ [dk]:true } }, { merge:true })); return; }
+    }
     const wk = wkKey(monday), b = base[r][c];
     const nv = effective(r,c)===tool ? 'o' : tool;
     over[wk] = over[wk] || {};
@@ -246,6 +253,11 @@ $('tX').onclick = ()=>{ tool='x'; render(); };
 
 render();
 try { await signInAnonymously(auth); } catch(e){ console.warn('匿名登入失敗，嘗試直接連線', e); }
+
+onSnapshot(reqRef, snap=>{
+  req = snap.exists() ? (snap.data().items || {}) : {};
+  render();
+}, err=>console.error(err));
 
 onSnapshot(doc(db, "reserve", "sessions"), snap=>{
   sess = snap.exists() ? (snap.data().items || {}) : {};
