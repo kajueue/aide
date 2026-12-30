@@ -61,6 +61,10 @@ main{flex:1;min-width:0}
 mark{background:#ffe08a;color:inherit;border-radius:3px;padding:0 1px}
 .tb button{font:inherit;font-size:12.5px;border:0;background:none;color:var(--mute);cursor:pointer;padding:2px 6px;border-radius:6px}
 .tb button:hover{background:#efe3d8;color:var(--ink)}
+.trow{padding:8px 0;border-top:1px solid #eadfd4}.trow .tt{display:flex;gap:8px;align-items:center;word-break:break-all}.trow img{height:40px;border-radius:6px}
+.trow small{color:var(--mute)}.trow .tb2{display:flex;gap:6px;margin-top:4px}.nothing{color:var(--mute);text-align:center;padding:20px 0}
+#undo{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);background:var(--acc);color:#fff;padding:9px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:8;font-size:14px;box-shadow:0 2px 10px #0004}
+#undo button{font:inherit;font-size:13px;border:1px solid #e8b04a;background:none;color:#e8b04a;border-radius:8px;padding:2px 10px;cursor:pointer}
 .imgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.imgs img{height:140px;max-width:100%;border-radius:8px;cursor:zoom-in;object-fit:cover}
 #prev{order:4;flex:1 1 100%;display:flex;gap:6px;flex-wrap:wrap}#prev div{position:relative}#prev img{height:56px;border-radius:8px}#prev button{position:absolute;top:-6px;right:-6px;border:0;background:var(--acc);color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;cursor:pointer;line-height:1}
 .clip{cursor:pointer;font-size:18px;padding:4px 8px;border-radius:8px}.clip:hover{background:#efe3d8}
@@ -82,12 +86,13 @@ mark{background:#ffe08a;color:inherit;border-radius:3px;padding:0 1px}
       <span class="sp"></span>
       <button class="go" id="add">新增</button>
     </div>
-    <div class="tb"><button id="newcat">＋ 新增分類</button><input type="search" id="q" placeholder="🔍 搜尋記事"><span id="who"></span><button id="rencat">管理分類</button><button id="logout">登出</button></div>
+    <div class="tb"><button id="newcat">＋ 新增分類</button><input type="search" id="q" placeholder="🔍 搜尋記事"><span id="who"></span><button id="trash">🗑 垃圾桶</button><button id="rencat">管理分類</button><button id="logout">登出</button></div>
   </div>
   <div class="wrap" id="wrap"></div>
 </main>
 <div class="mask" id="login" style="display:flex"><div class="panel" style="text-align:center"><h3>💬 大地記事</h3><button class="pri" id="gbtn">使用 Google 登入</button></div></div>
 <div class="mask" id="md"><div class="panel" id="mp"></div></div>
+<div id="undo"></div>
 <div id="lb"><img alt=""></div>
 <script>
 const UNC="未分類";
@@ -139,7 +144,7 @@ function feats(text){
 // 自動分類：網址網域 + 關鍵字 + 與既有記事的相似度
 function classify(text){
   const f=feats(text);
-  const cache=S.notes.map(n=>({cat:n.cat,f:feats(n.text)}));
+  const cache=S.notes.filter(n=>!n.del).map(n=>({cat:n.cat,f:feats(n.text)}));
   const df={};
   cache.forEach(c=>c.f.bg.forEach(b=>{(df[b]=df[b]||new Set()).add(c.cat)}));
   const scores={};
@@ -164,17 +169,18 @@ const colCount=()=>innerWidth>=1000?3:innerWidth>=680?2:1;
 let lastNc=0;
 function render(){
   lastNc=colCount();
+  const live=S.notes.filter(x=>!x.del);
   const cur=$("pick").value;$("pick").innerHTML=opts(cur&&catNames().includes(cur)?cur:"__auto",true);
   const wrap=$("wrap");
   const noteHtml=x=>`<div class="note" data-id="${x.id}"><span class="nt">${linkify(x.text||"")}</span>${(x.imgs||[]).length?`<div class="imgs">${x.imgs.map(u=>`<img src="${u}" alt="圖片">`).join("")}</div>`:""}<div class="tools"><button data-e>編輯</button>${(x.imgs||[]).length?"":`<button data-m>移動</button>`}<button data-d>刪除</button></div></div>`;
-  const solo=x=>x.cat===UNC||(x.imgs||[]).length>0;
+  const solo=x=>x.cat===UNC||(x.imgs||[]).length>0||!S.cats.some(c=>c.name===x.cat);
   const cards=[],catCards=[];
   S.cats.forEach(c=>{
-    const full=S.notes.filter(x=>x.cat===c.name&&!solo(x));
+    const full=live.filter(x=>x.cat===c.name&&!solo(x));
     const list=full.filter(matches).sort((a,b)=>(a.o??a.t)-(b.o??b.t));
     if(list.length)catCards.push({t:Math.max(...full.map(x=>x.t)),h:`<section class="sec"><h2>${esc(c.name)}</h2>${list.map(noteHtml).join("")}</section>`});
   });
-  S.notes.filter(solo).filter(matches).forEach(x=>cards.push({t:x.t,h:`<section class="sec solo">${noteHtml(x)}</section>`}));
+  live.filter(solo).filter(matches).forEach(x=>cards.push({t:x.t,h:`<section class="sec solo">${noteHtml(x)}</section>`}));
   const all=cards.concat(catCards).sort((a,b)=>b.t-a.t);
   const nc=colCount(),cols=Array.from({length:nc},()=>[]);
   all.forEach((c,i)=>cols[i%nc].push(c));
@@ -182,7 +188,7 @@ function render(){
   wrap.innerHTML=html||`<div class="empty">${terms.length?"找不到符合的記事":"還沒有記事，在上面輸入第一則吧。"}</div>`;
   wrap.querySelectorAll(".note").forEach(el=>{
     const id=el.dataset.id,n=S.notes.find(x=>x.id===id);
-    el.querySelector("[data-d]").onclick=async()=>{if(await askYes("刪除這則記事？","刪除")){S.notes=S.notes.filter(x=>x.id!==id);save();render()}};
+    el.querySelector("[data-d]").onclick=()=>{n.del=Date.now();save();render();showUndo(id)};
     el.querySelectorAll(".imgs img").forEach(im=>im.onclick=()=>{$("lb").firstElementChild.src=im.src;$("lb").style.display="flex"});
     el.querySelector("[data-e]").onclick=()=>startEdit(el,n);
     const mv=el.querySelector("[data-m]");if(mv)mv.onclick=()=>moveNote(id);
@@ -190,6 +196,24 @@ function render(){
       if(matchMedia("(hover:none)").matches){const was=el.classList.contains("open");wrap.querySelectorAll(".note.open").forEach(x=>x.classList.remove("open"));if(!was)el.classList.add("open");return}
       if(e.target.closest(".nt"))startEdit(el,n)};
   });
+}
+let undoT=null;
+function showUndo(id){
+  const u=$("undo");u.innerHTML=`已移到垃圾桶 <button>復原</button>`;u.style.display="flex";
+  clearTimeout(undoT);undoT=setTimeout(()=>u.style.display="none",6000);
+  u.querySelector("button").onclick=()=>{const x=S.notes.find(n=>n.id===id);if(x){delete x.del;save();render()}u.style.display="none"};
+}
+function openTrash(){
+  const tr=S.notes.filter(x=>x.del).sort((a,b)=>b.del-a.del),now=Date.now();
+  const rows=tr.map(x=>`<div class="trow" data-id="${x.id}"><div class="tt">${(x.imgs||[]).length?`<img src="${x.imgs[0]}" alt="">`:""}<span>${esc((x.text||"（圖片）").slice(0,100))}</span></div><small>${esc(x.cat)}・${Math.max(0,30-Math.floor((now-x.del)/864e5))} 天後自動清除</small><div class="tb2"><button data-r>還原</button><button data-x>永久刪除</button></div></div>`).join("");
+  openModal(`<h3>🗑 垃圾桶</h3><div style="color:var(--mute);font-size:13px;margin-bottom:6px">刪除的記事保留 30 天，之後自動清除。</div>${rows||'<div class="nothing">垃圾桶是空的</div>'}<div class="act">${tr.length?'<button id="clr">清空垃圾桶</button>':""}<button class="pri" id="mo">關閉</button></div>`);
+  $("mo").onclick=closeModal;
+  $("mp").querySelectorAll(".trow").forEach(r=>{
+    const id=r.dataset.id;
+    r.querySelector("[data-r]").onclick=()=>{const x=S.notes.find(n=>n.id===id);if(x){delete x.del;x.t=Date.now();save();render()}openTrash()};
+    r.querySelector("[data-x]").onclick=async()=>{if(await askYes("永久刪除這則記事？無法復原","永久刪除")){S.notes=S.notes.filter(n=>n.id!==id);save();render()}openTrash()};
+  });
+  const c=$("clr");if(c)c.onclick=async()=>{if(await askYes("清空垃圾桶？裡面的記事將無法復原","清空")){S.notes=S.notes.filter(n=>!n.del);save();render()}openTrash()};
 }
 let focusCat=null;
 function moveNote(id){
@@ -210,7 +234,7 @@ function startEdit(el,n){
   const finish=ok=>{
     if(done)return;done=true;
     if(ok){const t=ta.value.trim();
-      if(!t&&!(n.imgs||[]).length){S.notes=S.notes.filter(x=>x.id!==n.id)}else if(t!==(n.text||"")){n.text=t;n.t=Date.now()}
+      if(!t&&!(n.imgs||[]).length){n.del=Date.now();showUndo(n.id)}else if(t!==(n.text||"")){n.text=t;n.t=Date.now()}
       save()}
     render();
   };
@@ -273,6 +297,7 @@ $("add").onclick=add;
 $("txt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();add()}};
 $("newcat").onclick=async()=>{const n=await askText("新分類名稱","");if(!n)return;if(catNames().includes(n)){tell("已經有這個分類了");return}S.cats.push({name:n,kw:[]});save();render()};
 $("rencat").onclick=manage;
+$("trash").onclick=openTrash;
 
 const firebaseConfig={
   apiKey:"AIzaSyCWIB1JBSmMeW2UvTEX80UvRNPq4kkQyj0",
@@ -303,6 +328,8 @@ function subscribe(){
     if(editing())return;
     S.notes=snap.docs.map(d=>d.data());
     last.clear();S.notes.forEach(x=>last.set(x.id,J(x)));
+    const exp=Date.now()-30*864e5;
+    if(S.notes.some(x=>x.del&&x.del<exp)){S.notes=S.notes.filter(x=>!(x.del&&x.del<exp));save()}
     render();
   },e=>tell("讀取失敗："+(e.code||e.message)));
   unsubM=metaRef.onSnapshot(d=>{
