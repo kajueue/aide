@@ -177,7 +177,7 @@ function render(){
   const cards=[],catCards=[];
   S.cats.forEach(c=>{
     const full=live.filter(x=>x.cat===c.name&&!solo(x));
-    const list=full.filter(matches).sort((a,b)=>(a.o??a.t)-(b.o??b.t));
+    const list=full.filter(matches).sort((a,b)=>(b.o??b.t)-(a.o??a.t));
     if(list.length)catCards.push({t:Math.max(...full.map(x=>x.t)),h:`<section class="sec"><h2>${esc(c.name)}</h2>${list.map(noteHtml).join("")}</section>`});
   });
   live.filter(solo).filter(matches).forEach(x=>cards.push({t:x.t,h:`<section class="sec solo">${noteHtml(x)}</section>`}));
