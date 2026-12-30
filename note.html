@@ -310,6 +310,7 @@ const firebaseConfig={
 firebase.initializeApp(firebaseConfig);
 const db=firebase.firestore(),auth=firebase.auth();
 const appId="earth-note-web-app";
+let catsReady=false,notesLoaded=false,restored=false;
 let q=Promise.resolve(),uid=null,notesRef=null,metaRef=null,unsubN=null,unsubM=null,lastCats="";
 const last=new Map(),J=x=>JSON.stringify(x);
 async function pushChanges(){
@@ -318,29 +319,39 @@ async function pushChanges(){
     const ops=[],ids=new Set();
     S.notes.forEach(x=>{ids.add(x.id);const j=J(x);if(last.get(x.id)!==j){ops.push(b=>b.set(notesRef.doc(x.id),JSON.parse(j)));last.set(x.id,j)}});
     [...last.keys()].forEach(id=>{if(!ids.has(id)){ops.push(b=>b.delete(notesRef.doc(id)));last.delete(id)}});
-    const cj=J(S.cats);if(cj!==lastCats){ops.push(b=>b.set(metaRef,{cats:JSON.parse(cj)}));lastCats=cj}
+    const cj=J(S.cats);if(catsReady&&cj!==lastCats){ops.push(b=>b.set(metaRef,{cats:JSON.parse(cj)}));lastCats=cj}
     for(let k=0;k<ops.length;k+=400){const b=db.batch();ops.slice(k,k+400).forEach(f=>f(b));await b.commit()}
   }catch(e){tell("同步失敗："+(e.code||e.message))}
 }
 const editing=()=>document.activeElement&&document.activeElement.classList.contains("ed");
+function tryRestore(){
+  if(restored||!catsReady||!notesLoaded)return;
+  restored=true;
+  const have=new Set(S.cats.map(c=>c.name));
+  const miss=[...new Set(S.notes.filter(x=>!x.del).map(x=>x.cat))].filter(n=>n&&n!==UNC&&!have.has(n));
+  if(miss.length){miss.forEach(n=>S.cats.push({name:n,kw:[]}));save()}
+}
 function subscribe(){
   unsubN=notesRef.onSnapshot(snap=>{
     if(editing())return;
     S.notes=snap.docs.map(d=>d.data());
     last.clear();S.notes.forEach(x=>last.set(x.id,J(x)));
+    if(!snap.metadata.fromCache)notesLoaded=true;
     const exp=Date.now()-30*864e5;
     if(S.notes.some(x=>x.del&&x.del<exp)){S.notes=S.notes.filter(x=>!(x.del&&x.del<exp));save()}
-    render();
+    tryRestore();render();
   },e=>tell("讀取失敗："+(e.code||e.message)));
   unsubM=metaRef.onSnapshot(d=>{
     if(editing())return;
-    if(d.exists){S.cats=d.data().cats||[];lastCats=J(S.cats)}
-    else{S.cats=SEED.map(c=>({...c}));lastCats="";save()}
-    render();
+    if(d.exists){S.cats=d.data().cats||[];lastCats=J(S.cats);catsReady=true}
+    else if(!d.metadata.fromCache){S.cats=SEED.map(c=>({...c}));lastCats="";catsReady=true;save()}
+    else return;
+    tryRestore();render();
   },e=>tell("讀取失敗："+(e.code||e.message)));
 }
 auth.onAuthStateChanged(u=>{
   if(unsubN){unsubN();unsubM();unsubN=unsubM=null}
+  catsReady=notesLoaded=restored=false;
   if(!u){uid=null;S={cats:[],notes:[]};last.clear();lastCats="";render();$("login").style.display="flex";return}
   uid=u.uid;$("login").style.display="none";$("who").textContent="☁️ "+(u.displayName||u.email||"已登入");
   const base=db.collection("artifacts").doc(appId).collection("users").doc(uid);
