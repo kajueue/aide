@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工作日代辦事項管理清單</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📌</text></svg>">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Microsoft JhengHei', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        [v-cloak] { display: none; }
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 6px;
+            width: 5px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-100/80 font-sans min-h-screen text-slate-700 antialiased selection:bg-slate-200">
+
+<div id="app" v-cloak class="min-h-screen flex flex-col">
+
+    <!-- Header & Navigation Bar -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 shadow-xs px-4 py-3">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+            
+            <!-- App Title -->
+            <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-slate-800 text-slate-100 flex items-center justify-center font-bold text-base shadow-xs">
+                        <i class="fa-solid fa-calendar-check"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base font-bold text-slate-800 leading-tight tracking-tight">工作日代辦清單</h1>
+                    </div>
+                </div>
+
+                <!-- Mobile Action Button -->
+                <button @click="showTagManageModal = true" class="md:hidden p-2 text-slate-500 hover:bg-slate-100 rounded-lg">
+                    <i class="fa-solid fa-tags text-slate-600"></i>
+                </button>
+            </div>
+
+            <!-- Date Navigation & Controls -->
+            <div class="flex items-center gap-2 flex-wrap justify-center w-full md:w-auto">
+                <button @click="navigateWorkDays(-5)" class="flex items-center gap-1 bg-slate-100 hover:bg-slate-200/80 text-slate-600 px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                    <i class="fa-solid fa-chevron-left text-[10px]"></i> 上一週
+                </button>
+
+                <button @click="jumpToToday" class="flex items-center gap-1.5 bg-slate-200/70 hover:bg-slate-200 text-slate-800 border border-slate-300/60 px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                    <i class="fa-solid fa-location-dot text-slate-600"></i> 今天
+                </button>
+
+                <input type="date" v-model="baseDateInput" @change="onDatePickerChange" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-slate-400">
+
+                <button @click="navigateWorkDays(5)" class="flex items-center gap-1 bg-slate-100 hover:bg-slate-200/80 text-slate-600 px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                    下一週 <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                </button>
+            </div>
+
+            <!-- Header Action Buttons -->
+            <div class="hidden md:flex items-center gap-2">
+                <!-- 備份至 Notion 按鈕 -->
+                <button @click="showExportModal = true" class="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 text-slate-600 px-3.5 py-2 rounded-xl text-xs font-medium transition border border-slate-200/60">
+                    <i class="fa-regular fa-copy text-slate-500"></i>
+                    <span>備份</span>
+                </button>
+
+                <!-- 標籤管理 按鈕 -->
+                <button @click="showTagManageModal = true" class="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 text-slate-600 px-3.5 py-2 rounded-xl text-xs font-medium transition border border-slate-200/60">
+                    <i class="fa-solid fa-tags text-slate-500"></i>
+                    <span>標籤管理</span>
+                </button>
+
+                <!-- 新增工作 按鈕 -->
+                <button @click="openModal()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-medium shadow-xs transition active:scale-95">
+                    <i class="fa-solid fa-plus text-[11px]"></i>
+                    <span>新增工作</span>
+                </button>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- Multi-Row Workday Board View -->
+    <main class="flex-1 p-3 md:p-6 space-y-6 max-w-7xl mx-auto w-full">
+        
+        <!-- ROW 1: 第一週 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
+            <div 
+                v-for="day in firstWeekDays" 
+                :key="day.dateStr"
+                @dragover.prevent
+                @drop="onDropTask($event, null, day.dateStr)"
+                :class="[
+                    'bg-white rounded-xl border flex flex-col shadow-xs min-h-[380px] transition-all duration-150',
+                    day.isToday ? 'border-slate-400 ring-2 ring-slate-400/20 bg-slate-50/30' : 'border-slate-200/90'
+                ]">
+
+                <!-- Column Header Date -->
+                <div :class="['px-3 py-2 border-b text-center rounded-t-xl flex items-center justify-between relative', day.isToday ? 'bg-slate-100/90 border-slate-200' : 'bg-slate-50/70 border-slate-100']">
+                    <div class="text-slate-800 font-bold text-sm tracking-tight flex items-center gap-1.5">
+                        <span class="text-base">{{ day.dayOfMonth }}</span>
+                        <span class="text-xs text-slate-500 font-normal">({{ day.weekDayDisplay }})</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <span v-if="day.isToday" class="text-[10px] bg-slate-800 text-white font-semibold px-1.5 py-0.5 rounded">今天</span>
+                        <span class="text-[11px] text-slate-400 font-medium">{{ day.fullDateDisplay }}</span>
+                    </div>
+                </div>
+
+                <!-- Column Task Cards Container -->
+                <div class="p-2.5 flex-1 space-y-2 overflow-y-auto custom-scrollbar">
+                    <div v-if="getTasksForDate(day.dateStr).length === 0" class="h-24 flex flex-col items-center justify-center border border-dashed border-slate-200/80 rounded-xl text-slate-300">
+                        <span class="text-xs">尚無事項</span>
+                    </div>
+
+                    <!-- Task Item -->
+                    <div 
+                        v-for="(task, taskIdx) in getTasksForDate(day.dateStr)" 
+                        :key="task.id + '-' + day.dateStr"
+                        draggable="true"
+                        @dragstart="onDragStart($event, task)"
+                        @dragover.prevent
+                        @drop.stop="onDropTask($event, task, day.dateStr)"
+                        @click="toggleTaskCompletion(task, day.dateStr)"
+                        :class="[
+                            'px-3 py-2.5 rounded-xl text-xs font-medium cursor-pointer transition-all duration-150 flex items-start gap-2.5 group relative border border-slate-200/80 shadow-xs hover:border-slate-300',
+                            getTagObject(task.tag).pillStyle,
+                            isTaskCompleted(task, day.dateStr) ? 'bg-slate-50' : 'bg-white'
+                        ]">
+
+                        <!-- Check Circle Icon -->
+                        <div class="flex-shrink-0 text-sm mt-0.5">
+                            <i v-if="isTaskCompleted(task, day.dateStr)" class="fa-solid fa-circle-check text-slate-400"></i>
+                            <i v-else class="fa-regular fa-circle text-slate-400 hover:text-slate-600 transition"></i>
+                        </div>
+
+                        <!-- Task Title & Description -->
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-baseline flex-wrap gap-x-1.5 leading-relaxed">
+                                <span 
+                                    class="font-semibold text-sm break-words transition-colors"
+                                    :class="isTaskCompleted(task, day.dateStr) ? 'text-slate-400' : 'text-slate-700'"
+                                >
+                                    {{ task.title }}
+                                </span>
+                                <span v-if="task.description" class="text-[10px] text-slate-400 font-normal break-all">
+                                    {{ task.description }}
+                                </span>
+                                <span v-if="task.period !== undefined && task.period !== ''" class="text-xs text-emerald-600 font-normal">◎</span>
+                            </div>
+                        </div>
+
+                        <!-- Actions Hover Menu -->
+                        <div class="absolute right-1 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center gap-0.5 bg-slate-800/90 text-white rounded-lg p-1 backdrop-blur-xs z-10 shadow-md" @click.stop>
+                            <button @click.stop="moveTaskInDate(task, -1, day.dateStr)" :disabled="taskIdx === 0" class="p-1 hover:text-slate-200 disabled:opacity-30 transition" title="上移">
+                                <i class="fa-solid fa-arrow-up text-[9px]"></i>
+                            </button>
+                            <button @click.stop="moveTaskInDate(task, 1, day.dateStr)" :disabled="taskIdx === getTasksForDate(day.dateStr).length - 1" class="p-1 hover:text-slate-200 disabled:opacity-30 transition" title="下移">
+                                <i class="fa-solid fa-arrow-down text-[9px]"></i>
+                            </button>
+                            <button @click.stop="openModal(task)" class="p-1 hover:text-amber-300 transition" title="編輯">
+                                <i class="fa-solid fa-pen text-[9px]"></i>
+                            </button>
+                            <button @click.stop="confirmDeleteTask(task)" class="p-1 hover:text-rose-300 transition" title="刪除">
+                                <i class="fa-solid fa-trash-can text-[9px]"></i>
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Column Footer Add Button -->
+                <div class="p-2 border-t border-slate-100 bg-slate-50/40 rounded-b-xl">
+                    <button @click="openModalForDate(day.dateStr)" class="w-full py-1 text-xs text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 rounded-lg transition font-medium flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-plus text-[10px]"></i> 新增事項
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ROW 2: 第二週 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
+            <div 
+                v-for="day in secondWeekDays" 
+                :key="day.dateStr"
+                @dragover.prevent
+                @drop="onDropTask($event, null, day.dateStr)"
+                :class="[
+                    'bg-white rounded-xl border flex flex-col shadow-xs min-h-[380px] transition-all duration-150',
+                    day.isToday ? 'border-slate-400 ring-2 ring-slate-400/20 bg-slate-50/30' : 'border-slate-200/90'
+                ]">
+
+                <!-- Column Header Date -->
+                <div :class="['px-3 py-2 border-b text-center rounded-t-xl flex items-center justify-between relative', day.isToday ? 'bg-slate-100/90 border-slate-200' : 'bg-slate-50/70 border-slate-100']">
+                    <div class="text-slate-800 font-bold text-sm tracking-tight flex items-center gap-1.5">
+                        <span class="text-base">{{ day.dayOfMonth }}</span>
+                        <span class="text-xs text-slate-500 font-normal">({{ day.weekDayDisplay }})</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <span v-if="day.isToday" class="text-[10px] bg-slate-800 text-white font-semibold px-1.5 py-0.5 rounded">今天</span>
+                        <span class="text-[11px] text-slate-400 font-medium">{{ day.fullDateDisplay }}</span>
+                    </div>
+                </div>
+
+                <!-- Column Task Cards Container -->
+                <div class="p-2.5 flex-1 space-y-2 overflow-y-auto custom-scrollbar">
+                    <div v-if="getTasksForDate(day.dateStr).length === 0" class="h-24 flex flex-col items-center justify-center border border-dashed border-slate-200/80 rounded-xl text-slate-300">
+                        <span class="text-xs">尚無事項</span>
+                    </div>
+
+                    <!-- Task Item -->
+                    <div 
+                        v-for="(task, taskIdx) in getTasksForDate(day.dateStr)" 
+                        :key="task.id + '-' + day.dateStr"
+                        draggable="true"
+                        @dragstart="onDragStart($event, task)"
+                        @dragover.prevent
+                        @drop.stop="onDropTask($event, task, day.dateStr)"
+                        @click="toggleTaskCompletion(task, day.dateStr)"
+                        :class="[
+                            'px-3 py-2.5 rounded-xl text-xs font-medium cursor-pointer transition-all duration-150 flex items-start gap-2.5 group relative border border-slate-200/80 shadow-xs hover:border-slate-300',
+                            getTagObject(task.tag).pillStyle,
+                            isTaskCompleted(task, day.dateStr) ? 'bg-slate-50' : 'bg-white'
+                        ]">
+
+                        <!-- Check Circle Icon -->
+                        <div class="flex-shrink-0 text-sm mt-0.5">
+                            <i v-if="isTaskCompleted(task, day.dateStr)" class="fa-solid fa-circle-check text-slate-400"></i>
+                            <i v-else class="fa-regular fa-circle text-slate-400 hover:text-slate-600 transition"></i>
+                        </div>
+
+                        <!-- Task Title & Description -->
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-baseline flex-wrap gap-x-1.5 leading-relaxed">
+                                <span 
+                                    class="font-semibold text-sm break-words transition-colors"
+                                    :class="isTaskCompleted(task, day.dateStr) ? 'text-slate-400' : 'text-slate-700'"
+                                >
+                                    {{ task.title }}
+                                </span>
+                                <span v-if="task.description" class="text-[10px] text-slate-400 font-normal break-all">
+                                    {{ task.description }}
+                                </span>
+                                <span v-if="task.period !== undefined && task.period !== ''" class="text-xs text-emerald-600 font-normal">◎</span>
+                            </div>
+                        </div>
+
+                        <!-- Actions Hover Menu -->
+                        <div class="absolute right-1 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center gap-0.5 bg-slate-800/90 text-white rounded-lg p-1 backdrop-blur-xs z-10 shadow-md" @click.stop>
+                            <button @click.stop="moveTaskInDate(task, -1, day.dateStr)" :disabled="taskIdx === 0" class="p-1 hover:text-slate-200 disabled:opacity-30 transition" title="上移">
+                                <i class="fa-solid fa-arrow-up text-[9px]"></i>
+                            </button>
+                            <button @click.stop="moveTaskInDate(task, 1, day.dateStr)" :disabled="taskIdx === getTasksForDate(day.dateStr).length - 1" class="p-1 hover:text-slate-200 disabled:opacity-30 transition" title="下移">
+                                <i class="fa-solid fa-arrow-down text-[9px]"></i>
+                            </button>
+                            <button @click.stop="openModal(task)" class="p-1 hover:text-amber-300 transition" title="編輯">
+                                <i class="fa-solid fa-pen text-[9px]"></i>
+                            </button>
+                            <button @click.stop="confirmDeleteTask(task)" class="p-1 hover:text-rose-300 transition" title="刪除">
+                                <i class="fa-solid fa-trash-can text-[9px]"></i>
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Column Footer Add Button -->
+                <div class="p-2 border-t border-slate-100 bg-slate-50/40 rounded-b-xl">
+                    <button @click="openModalForDate(day.dateStr)" class="w-full py-1 text-xs text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 rounded-lg transition font-medium flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-plus text-[10px]"></i> 新增事項
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Task Add/Edit Modal -->
+    <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/30 backdrop-blur-xs">
+        <div class="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+            
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-100 bg-slate-50/60">
+                <h3 class="font-bold text-slate-800 text-xs">
+                    {{ editingTaskId ? '編輯工作事項' : '新增工作事項' }}
+                </h3>
+                <button @click="closeModal" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <!-- Modal Form Body -->
+            <form @submit.prevent="saveTask" class="p-4 space-y-2.5">
+                
+                <!-- 工作名稱 -->
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">工作名稱 <span class="text-rose-500">*</span></label>
+                    <input type="text" v-model="form.title" @keydown.enter.prevent="saveTask" required class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:outline-none focus:border-slate-400 transition">
+                </div>
+
+                <!-- 標籤類別 -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-[11px] font-semibold text-slate-700">標籤類別</label>
+                        <button type="button" @click="showTagManageModal = true; showModal = false" class="text-[10px] text-slate-500 hover:underline">
+                            + 管理自訂標籤
+                        </button>
+                    </div>
+                    <select v-model="form.tag" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:outline-none focus:border-slate-400">
+                        <option value="none">無標籤</option>
+                        <option v-for="tag in customTags" :key="tag.id" :value="tag.id">{{ tag.name }}</option>
+                    </select>
+                </div>
+
+                <!-- 詳細說明 / 備註 -->
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">詳細說明 / 備註 (選填)</label>
+                    <input type="text" v-model="form.description" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:outline-none focus:border-slate-400 transition">
+                </div>
+
+                <!-- 預約表節次 -->
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">預約表節次 (選填，會同步成預約表上的 💬)</label>
+                    <select v-model="form.period" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:outline-none focus:border-slate-400">
+                        <option value="">不同步</option>
+                        <option v-for="p in periodOptions" :key="p.v" :value="p.v">{{ p.label }}</option>
+                    </select>
+                </div>
+
+                <!-- 任務重複模式 & 設定區塊 -->
+                <div class="pt-1.5 border-t border-slate-100 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-[11px] font-semibold text-slate-700">任務重複模式</label>
+                        <div class="flex gap-1.5">
+                            <label :class="['px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition flex items-center gap-1', form.type === 'once' ? 'bg-slate-800 text-white border-slate-800' : 'bg-slate-50 border-slate-200 text-slate-600']">
+                                <input type="radio" v-model="form.type" value="once" class="sr-only">
+                                <i class="fa-regular fa-calendar-check text-[10px]"></i> 單獨一次
+                            </label>
+                            <label :class="['px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition flex items-center gap-1', form.type === 'weekly' ? 'bg-slate-800 text-white border-slate-800' : 'bg-slate-50 border-slate-200 text-slate-600']">
+                                <input type="radio" v-model="form.type" value="weekly" class="sr-only">
+                                <i class="fa-solid fa-rotate-right text-[10px]"></i> 每週重複
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 單獨一次設定 -->
+                    <div v-if="form.type === 'once'" class="flex items-center justify-between bg-slate-50/80 px-2.5 py-1.5 rounded-lg border border-slate-200/80">
+                        <label class="text-[11px] font-medium text-slate-600">預定執行日期</label>
+                        <input type="date" v-model="form.onceDate" class="px-2 py-1 bg-white border border-slate-200 rounded-md text-xs focus:outline-none focus:border-slate-400">
+                    </div>
+
+                    <!-- 每週重複設定 -->
+                    <div v-if="form.type === 'weekly'" class="bg-slate-50/80 p-2.5 rounded-lg border border-slate-200/80 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[11px] font-medium text-slate-600">重複星期：</label>
+                            <div class="flex gap-1">
+                                <button 
+                                    type="button" 
+                                    v-for="d in [1,2,3,4,5]" 
+                                    :key="d"
+                                    @click="form.weeklyDay = d"
+                                    :class="['w-6 h-6 rounded-md text-[11px] font-medium transition flex items-center justify-center', form.weeklyDay === d ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100']">
+                                    {{ getDayOfWeekName(d) }}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <div class="flex items-center gap-1.5">
+                                <label class="text-[11px] font-medium text-slate-600 shrink-0">開始：</label>
+                                <input type="date" v-model="form.startDate" class="w-full px-1.5 py-1 bg-white border border-slate-200 rounded-md text-xs focus:outline-none">
+                            </div>
+
+                            <div class="flex items-center gap-1.5">
+                                <label class="text-[11px] font-medium text-slate-600 shrink-0">期限：</label>
+                                <select v-model="form.recurrenceType" class="w-full px-1.5 py-1 bg-white border border-slate-200 rounded-md text-xs focus:outline-none">
+                                    <option value="infinite">無限期</option>
+                                    <option value="count">自訂次數</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div v-if="form.recurrenceType === 'count'" class="flex items-center justify-end gap-1.5 pt-0.5">
+                            <span class="text-[11px] text-slate-500">重複</span>
+                            <input type="number" min="1" max="100" v-model.number="form.maxOccurrences" class="w-16 px-1.5 py-0.5 bg-white border border-slate-200 rounded-md text-xs text-center focus:outline-none">
+                            <span class="text-[11px] text-slate-500">次</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Buttons -->
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" @click="closeModal" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs font-medium transition">
+                        取消
+                    </button>
+                    <button type="submit" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-medium shadow-xs transition">
+                        儲存任務
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Tags & Priority Management Modal -->
+    <div v-if="showTagManageModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/30 backdrop-blur-xs">
+        <div class="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+            
+            <!-- Header -->
+            <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-100 bg-slate-50/60">
+                <h3 class="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                    <i class="fa-solid fa-tags text-slate-600 text-xs"></i> 自訂標籤與排序設定
+                </h3>
+                <button @click="showTagManageModal = false" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <div class="p-4 space-y-3">
+                
+                <!-- 新增標籤區塊 -->
+                <div class="bg-slate-50/80 p-2.5 rounded-lg border border-slate-200/80 space-y-2">
+                    <div class="flex gap-1.5">
+                        <input type="text" v-model="newTagName" placeholder="標籤名稱" class="flex-1 px-2.5 py-1 bg-white border border-slate-200 rounded-md text-xs focus:outline-none focus:border-slate-400">
+                        <button @click="addNewTag" class="px-3 py-1 bg-slate-800 hover:bg-slate-900 text-white rounded-md text-xs font-medium transition">
+                            新增
+                        </button>
+                    </div>
+                    
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] text-slate-500 shrink-0">色彩：</span>
+                        <div class="flex items-center gap-1 flex-wrap">
+                            <button 
+                                v-for="(color, idx) in tagColorPresets" 
+                                :key="idx" 
+                                type="button"
+                                @click="selectedColorIndex = idx"
+                                :class="['w-4 h-4 rounded-md border flex items-center justify-center text-[8px] transition', color.previewBg, selectedColorIndex === idx ? 'ring-2 ring-slate-600 ring-offset-1' : 'opacity-80 hover:opacity-100']">
+                                <i v-if="selectedColorIndex === idx" class="fa-solid fa-check text-white"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 已有標籤清單 -->
+                <div class="space-y-1.5 max-h-52 overflow-y-auto custom-scrollbar pr-0.5">
+                    <div v-if="customTags.length === 0" class="text-xs text-slate-400 text-center py-3">
+                        目前尚無自訂標籤
+                    </div>
+                    
+                    <div 
+                        v-for="(tag, index) in customTags" 
+                        :key="tag.id"
+                        class="p-2 bg-slate-50/60 border border-slate-200/80 rounded-lg text-xs space-y-1.5">
+                        
+                        <div class="flex items-center justify-between">
+                          <div class="flex items-center gap-1.5 flex-1 min-w-0">
+<input 
+    type="text" 
+    v-model="tag.name" 
+    @blur="tag.name = tag.name.trim() ? tag.name.trim() : '未命名標籤'"
+    :class="['font-semibold px-2 py-0.5 rounded-md border text-slate-700 w-full focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all', tag.pillStyle]"
+/>
+</div>
+
+                            <!-- 操作按鈕 -->
+                            <div class="flex items-center gap-1">
+                                <button 
+                                    @click="activeTagColorPickerId = (activeTagColorPickerId === tag.id ? null : tag.id)" 
+                                    :class="['p-1 border rounded-md transition', activeTagColorPickerId === tag.id ? 'bg-slate-800 text-white border-slate-800' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100']"
+                                    title="變更標籤顏色">
+                                    <i class="fa-solid fa-palette text-[10px]"></i>
+                                </button>
+
+                                <button 
+                                    @click="moveTag(index, -1)" 
+                                    :disabled="index === 0"
+                                    class="p-1 bg-white border border-slate-200 rounded-md hover:bg-slate-100 disabled:opacity-30 text-slate-600">
+                                    <i class="fa-solid fa-arrow-up text-[9px]"></i>
+                                </button>
+                                <button 
+                                    @click="moveTag(index, 1)" 
+                                    :disabled="index === customTags.length - 1"
+                                    class="p-1 bg-white border border-slate-200 rounded-md hover:bg-slate-100 disabled:opacity-30 text-slate-600">
+                                    <i class="fa-solid fa-arrow-down text-[9px]"></i>
+                                </button>
+                                <button 
+                                    @click="deleteTag(tag.id)" 
+                                    class="p-1 bg-white border border-slate-200 text-rose-500 rounded-md hover:bg-rose-50 ml-0.5">
+                                    <i class="fa-solid fa-trash-can text-[9px]"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 點擊調色盤後展開的選色面板 -->
+                        <div v-if="activeTagColorPickerId === tag.id" class="pt-1.5 border-t border-slate-200/60 flex items-center gap-1.5 flex-wrap bg-white p-1.5 rounded-md border">
+                            <span class="text-[10px] text-slate-400">點選新顏色：</span>
+                            <button 
+                                v-for="(color, cIdx) in tagColorPresets" 
+                                :key="cIdx"
+                                @click="selectTagColor(tag, color.pillStyle)"
+                                :class="['w-4 h-4 rounded-md border flex items-center justify-center text-[8px] transition', color.previewBg, tag.pillStyle === color.pillStyle ? 'ring-2 ring-slate-700 ring-offset-1' : 'opacity-80 hover:opacity-100']">
+                                <i v-if="tag.pillStyle === color.pillStyle" class="fa-solid fa-check text-white"></i>
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Footer Button -->
+                <div class="flex justify-end pt-1.5 border-t border-slate-100">
+                    <button @click="showTagManageModal = false" class="px-3.5 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-medium hover:bg-slate-900 transition">
+                        完成設定
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notion 備份彈窗 -->
+    <div v-if="showExportModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/30 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-xl border border-slate-200">
+            <h3 class="text-base font-bold text-slate-800 mb-2">複製資料至 Notion</h3>
+            <p class="text-xs text-slate-500 mb-4">選擇欲匯出的月份區間，系統將自動複製為 Markdown 格式，可直接貼上至 Notion 頁面。</p>
+            
+            <div class="space-y-3 mb-5">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">起始月份：</label>
+                    <input 
+                        type="month" 
+                        v-model="exportStartMonth" 
+                        class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-slate-400"
+                    >
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">結束月份：</label>
+                    <input 
+                        type="month" 
+                        v-model="exportEndMonth" 
+                        class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-slate-400"
+                    >
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button 
+                    @click="showExportModal = false" 
+                    class="px-3 py-1.5 text-xs text-slate-500 hover:bg-slate-100 rounded-lg transition"
+                >
+                    取消
+                </button>
+                <button 
+                    @click="copyNotionMarkdown" 
+                    class="px-4 py-1.5 text-xs bg-slate-800 text-white rounded-lg hover:bg-slate-900 transition"
+                >
+                    一鍵複製 Markdown
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+<script>
+
+const { createApp } = Vue;
+
+// 1. 日期格式化工具 (YYYY-MM-DD)
+function formatDateISO(date) {
+    if (!date) return '';
+    const d = (typeof date === 'string') ? parseLocalDate(date) : new Date(date);
+    if (!d || isNaN(d.getTime())) return '';
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+// 2. 安全解析本地日期字串，避免 UTC 時區跨日偏差
+function parseLocalDate(dateStr) {
+    if (!dateStr) return null;
+    if (dateStr instanceof Date) return dateStr;
+    const parts = dateStr.split('-');
+    if (parts.length === 3) {
+        return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    }
+    return new Date(dateStr);
+}
+
+window.workdayApp = createApp({
+    data() {
+        let loadedTags = JSON.parse(localStorage.getItem('workday_custom_tags')) || [
+            { id: 'tag_1', name: '個案', pillStyle: 'border-l-4 border-l-emerald-400' },
+            { id: 'tag_2', name: '班輔', pillStyle: 'border-l-4 border-l-emerald-400' },
+            { id: 'tag_3', name: '會議', pillStyle: 'border-l-4 border-l-sky-400' },
+            { id: 'tag_4', name: '外部聯繫', pillStyle: 'border-l-4 border-l-purple-400' }
+        ];
+
+        loadedTags = loadedTags.map(t => {
+            if (!t.pillStyle || !t.pillStyle.includes('border-l-4')) {
+                t.pillStyle = 'border-l-4 border-l-slate-400';
+            }
+            return t;
+        });
+
+        const todayStr = formatDateISO(new Date());
+
+        return {
+            baseDateInput: todayStr,
+            showModal: false,
+            showTagManageModal: false,
+            editingTaskId: null,
+            draggedTaskId: null,
+            activeTagColorPickerId: null,
+
+            showExportModal: false,
+            exportStartMonth: new Date().toISOString().substring(0, 7), // 預設目前月份
+            exportEndMonth: new Date().toISOString().substring(0, 7),   // 預設目前月份
+
+            newTagName: '',
+            selectedColorIndex: 0,
+            tagColorPresets: [
+                { previewBg: 'bg-slate-400', pillStyle: 'border-l-4 border-l-slate-400' },
+                { previewBg: 'bg-sky-400', pillStyle: 'border-l-4 border-l-sky-400' },
+                { previewBg: 'bg-blue-500', pillStyle: 'border-l-4 border-l-blue-500' },
+                { previewBg: 'bg-emerald-500', pillStyle: 'border-l-4 border-l-emerald-500' },
+                { previewBg: 'bg-teal-700', pillStyle: 'border-l-4 border-l-teal-700' },
+                { previewBg: 'bg-amber-400', pillStyle: 'border-l-4 border-l-amber-400' },
+                { previewBg: 'bg-orange-500', pillStyle: 'border-l-4 border-l-orange-500' },
+                { previewBg: 'bg-rose-500', pillStyle: 'border-l-4 border-l-rose-500' },
+                { previewBg: 'bg-purple-500', pillStyle: 'border-l-4 border-l-purple-500' },
+                { previewBg: 'bg-indigo-600', pillStyle: 'border-l-4 border-l-indigo-600' }
+            ],
+
+            defaultTag: {
+                id: 'none',
+                name: '無標籤',
+                pillStyle: 'border-l-4 border-l-slate-300'
+            },
+
+            periodOptions: [
+                { v: '0', label: '早修 08:00' },
+                { v: '1', label: '第 1 節 08:40' },
+                { v: '2', label: '第 2 節 09:30' },
+                { v: '3', label: '第 3 節 10:30' },
+                { v: '4', label: '第 4 節 11:20' },
+                { v: '5', label: '午休 12:40' },
+                { v: '6', label: '第 5 節 13:30' },
+                { v: '7', label: '第 6 節 14:20' },
+                { v: '8', label: '第 7 節 15:10' }
+            ],
+
+            customTags: loadedTags,
+
+            tasks: JSON.parse(localStorage.getItem('workday_tasks')) || [],
+            completedTaskKeys: JSON.parse(localStorage.getItem('workday_completed_keys')) || {},
+            deletedInstanceKeys: JSON.parse(localStorage.getItem('workday_deleted_keys')) || {},
+
+            form: {
+                title: '',
+                tag: 'none',
+                description: '',
+                period: '',
+                type: 'once',
+                onceDate: todayStr,
+                weeklyDay: 1,
+                startDate: todayStr,
+                recurrenceType: 'infinite',
+                maxOccurrences: 4
+            }
+        }
+    },
+    computed: {
+        currentWorkDays() {
+            return this.get10WorkDays(this.baseDateInput);
+        },
+        firstWeekDays() {
+            return this.currentWorkDays.slice(0, 5);
+        },
+        secondWeekDays() {
+            return this.currentWorkDays.slice(5, 10);
+        }
+    },
+    watch: {
+        tasks: {
+            handler(val) { localStorage.setItem('workday_tasks', JSON.stringify(val)); this.syncToReserve(); },
+            deep: true
+        },
+        customTags: {
+            handler(val) { localStorage.setItem('workday_custom_tags', JSON.stringify(val)); },
+            deep: true
+        },
+        completedTaskKeys: {
+            handler(val) { localStorage.setItem('workday_completed_keys', JSON.stringify(val)); this.syncToReserve(); },
+            deep: true
+        },
+        deletedInstanceKeys: {
+            handler(val) { localStorage.setItem('workday_deleted_keys', JSON.stringify(val)); this.syncToReserve(); },
+            deep: true
+        }
+    },
+    mounted() {
+        this.syncToReserve();
+        window.addEventListener('reserve-ready', () => this.syncToReserve());
+    },
+    methods: {
+        periodLabel(v) {
+            const p = this.periodOptions.find(o => o.v === String(v));
+            return p ? p.label : '';
+        },
+        // 把「有填節次」的事項同步到會談預約表（完成後仍保留，只有刪除才會移除）
+        syncToReserve() {
+            return this._syncToReserve();
+        },
+        _syncToReserve() {
+            if (!window.pushSessions) return;
+            if (!this.tasks.length) return; // 空資料時不同步，避免在沒有資料的裝置上清掉預約表
+            const items = {};
+            this.tasks.forEach(t => {
+                if (t.period === undefined || t.period === '' || t.type !== 'once' || !t.onceDate) return;
+                const k = `${t.id}_${t.onceDate}`;
+                if (this.deletedInstanceKeys[k]) return;
+                items[`${t.onceDate}_${t.period}`] = true;
+            });
+            return window.pushSessions(items);
+        },
+        // 收到預約表的「新增會談」請求，在對應日期建立空白會談事項
+        addSessionTasks(keys) {
+            const tag = this.customTags.find(t => t.name === '個案');
+            keys.forEach(key => {
+                const [date, period] = key.split('_');
+                const exists = this.tasks.some(t =>
+                    t.type === 'once' && t.onceDate === date && String(t.period) === period &&
+                    !this.deletedInstanceKeys[`${t.id}_${t.onceDate}`]);
+                if (exists) return;
+                this.tasks.push({
+                    id: 'task_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                    title: '會談',
+                    tag: tag ? tag.id : 'none',
+                    description: '',
+                    period: period,
+                    type: 'once',
+                    onceDate: date
+                });
+            });
+        },
+        // 預約表要求取消會談：空白會談直接刪除，已有內容的只取消同步（保留事項）
+        removeSessionTasks(keys) {
+            keys.forEach(key => {
+                const [date, period] = key.split('_');
+                const hit = t => t.type === 'once' && t.onceDate === date && String(t.period) === period &&
+                    !this.deletedInstanceKeys[`${t.id}_${t.onceDate}`];
+                this.tasks.filter(hit).forEach(t => {
+                    if (t.title === '會談' && !t.description) {
+                        this.tasks = this.tasks.filter(x => x.id !== t.id);
+                    } else {
+                        t.period = '';
+                    }
+                });
+            });
+        },
+        copyNotionMarkdown() {
+            if (!this.exportStartMonth || !this.exportEndMonth) {
+                alert('請選擇完整的起訖月份！');
+                return;
+            }
+
+            if (this.exportStartMonth > this.exportEndMonth) {
+                alert('起始月份不能大於結束月份！');
+                return;
+            }
+
+            // 1. 篩選介於指定月份範圍內的事項
+            const filteredTasks = this.tasks.filter(task => {
+                const date = task.onceDate || task.startDate;
+                if (!date) return false;
+                const taskMonth = date.substring(0, 7); // 取出 YYYY-MM
+                return taskMonth >= this.exportStartMonth && taskMonth <= this.exportEndMonth;
+            }).sort((a, b) => {
+                const dateA = a.onceDate || a.startDate;
+                const dateB = b.onceDate || b.startDate;
+                return dateA.localeCompare(dateB);
+            });
+
+            if (filteredTasks.length === 0) {
+                alert('該區間內沒有任何事項！');
+                return;
+            }
+
+            // 2. 依日期群組化
+            const tasksByDate = {};
+            filteredTasks.forEach(task => {
+                const dateStr = task.onceDate || task.startDate;
+                if (!tasksByDate[dateStr]) {
+                    tasksByDate[dateStr] = [];
+                }
+                tasksByDate[dateStr].push(task);
+            });
+
+            // 3. 組合 Markdown
+            const titleText = this.exportStartMonth === this.exportEndMonth 
+                ? `${this.exportStartMonth} 工作備份` 
+                : `${this.exportStartMonth} ~ ${this.exportEndMonth} 工作備份`;
+
+            let mdContent = `## ${titleText}\n\n`;
+
+            Object.keys(tasksByDate).sort().forEach(dateStr => {
+                mdContent += `##### ${dateStr}\n`;
+
+                tasksByDate[dateStr].forEach(task => {
+                    const isDone = this.isTaskCompleted(task, dateStr);
+                    const checkIcon = isDone ? '[x]' : '[ ]';
+                    const tagName = this.getTagObject(task.tag).name;
+                    const desc = task.description ? ` *(${task.description})*` : '';
+
+                    mdContent += `- ${checkIcon} **[${tagName}]** ${task.title}${desc}\n`;
+                });
+
+                mdContent += `\n`;
+            });
+
+            // 4. 複製至剪貼簿
+            navigator.clipboard.writeText(mdContent).then(() => {
+                alert(`已成功複製 ${titleText} 的資料！請至 Notion 直接貼上（Ctrl+V）。`);
+                this.showExportModal = false;
+            }).catch(err => {
+                alert('複製失敗，請確認剪貼簿權限：' + err);
+            });
+        },
+        formatDateISO(date) {
+            return formatDateISO(date);
+        },
+        getDayOfWeekName(num) {
+            const names = ['', '一', '二', '三', '四', '五', '六', '日'];
+            return names[num] || '';
+        },
+        get10WorkDays(startDate) {
+            const result = [];
+            const curr = parseLocalDate(startDate) || new Date();
+            if (!curr || isNaN(curr.getTime())) return result;
+
+            const todayStr = this.formatDateISO(new Date());
+
+            const dayOfWeek = curr.getDay();
+            const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+            
+            const monday = new Date(curr);
+            monday.setDate(curr.getDate() + diffToMonday);
+
+            let runner = new Date(monday);
+            while (result.length < 10) {
+                const day = runner.getDay();
+                if (day >= 1 && day <= 5) {
+                    const dateStr = this.formatDateISO(runner);
+                    result.push({
+                        dateStr,
+                        dayOfMonth: runner.getDate(),
+                        weekDayDisplay: '週' + this.getDayOfWeekName(day),
+                        fullDateDisplay: `${runner.getMonth() + 1}/${runner.getDate()}`,
+                        isToday: dateStr === todayStr
+                    });
+                }
+                runner.setDate(runner.getDate() + 1);
+            }
+            return result;
+        },
+        navigateWorkDays(daysOffset) {
+            let curr = parseLocalDate(this.baseDateInput) || new Date();
+            const weeksOffset = daysOffset > 0 ? 7 : -7;
+            curr.setDate(curr.getDate() + weeksOffset);
+            this.baseDateInput = this.formatDateISO(curr);
+        },
+        jumpToToday() {
+            this.baseDateInput = this.formatDateISO(new Date());
+        },
+        onDatePickerChange() {
+            if (!this.baseDateInput) {
+                this.jumpToToday();
+            }
+        },
+        getTagObject(tagId) {
+            if (tagId === 'none') return this.defaultTag;
+            return this.customTags.find(t => t.id === tagId) || this.defaultTag;
+        },
+        getTasksForDate(dateStr) {
+            const targetDate = parseLocalDate(dateStr);
+            if (!targetDate) return [];
+
+            const targetDay = targetDate.getDay() === 0 ? 7 : targetDate.getDay();
+
+            return this.tasks.filter(task => {
+                const deletedKey = `${task.id}_${dateStr}`;
+                if (this.deletedInstanceKeys[deletedKey]) return false;
+
+                if (task.type === 'once') {
+                    return task.onceDate === dateStr;
+                } else if (task.type === 'weekly') {
+                    if (task.weeklyDay !== targetDay) return false;
+                    const start = parseLocalDate(task.startDate);
+                    if (!start || targetDate < start) return false;
+
+                    if (task.recurrenceType === 'count' && task.maxOccurrences) {
+                        const diffTime = targetDate.getTime() - start.getTime();
+                        const diffWeeks = Math.floor(diffTime / (1000 * 60 * 60 * 24 * 7));
+                        if (diffWeeks >= task.maxOccurrences) return false;
+                    }
+                    return true;
+                }
+                return false;
+            });
+        },
+        isTaskCompleted(task, dateStr) {
+            const key = `${task.id}_${dateStr}`;
+            return !!this.completedTaskKeys[key];
+        },
+        toggleTaskCompletion(task, dateStr) {
+            const key = `${task.id}_${dateStr}`;
+            if (this.completedTaskKeys[key]) {
+                delete this.completedTaskKeys[key];
+            } else {
+                this.completedTaskKeys[key] = true;
+            }
+        },
+        openModal(task = null) {
+            if (task) {
+                this.editingTaskId = task.id;
+                this.form = JSON.parse(JSON.stringify(task));
+                if (this.form.period === undefined) this.form.period = '';
+            } else {
+                this.editingTaskId = null;
+                this.form = {
+                    title: '',
+                    tag: 'none',
+                    description: '',
+                    period: '',
+                    type: 'once',
+                    onceDate: this.baseDateInput,
+                    weeklyDay: parseLocalDate(this.baseDateInput)?.getDay() || 1,
+                    startDate: this.baseDateInput,
+                    recurrenceType: 'infinite',
+                    maxOccurrences: 4
+                };
+            }
+            this.showModal = true;
+        },
+        openModalForDate(dateStr) {
+            const d = parseLocalDate(dateStr) || new Date();
+            const day = d.getDay() === 0 ? 7 : d.getDay();
+            this.editingTaskId = null;
+            this.form = {
+                title: '',
+                tag: 'none',
+                description: '',
+                period: '',
+                type: 'once',
+                onceDate: dateStr,
+                weeklyDay: day,
+                startDate: dateStr,
+                recurrenceType: 'infinite',
+                maxOccurrences: 4
+            };
+            this.showModal = true;
+        },
+        closeModal() {
+            this.showModal = false;
+        },
+        saveTask() {
+            if (!this.form.title.trim()) return;
+
+            if (this.editingTaskId) {
+                const idx = this.tasks.findIndex(t => t.id === this.editingTaskId);
+                if (idx !== -1) {
+                    this.tasks[idx] = { 
+                        ...this.form, 
+                        id: this.editingTaskId,
+                        type: 'once'
+                    };
+                }
+            } else {
+                if (this.form.type === 'weekly') {
+                    const count = (this.form.recurrenceType === 'count' && this.form.maxOccurrences) 
+                                  ? parseInt(this.form.maxOccurrences) 
+                                  : 4;
+
+                    const targetWeeklyDay = parseInt(this.form.weeklyDay);
+                    let curr = parseLocalDate(this.form.startDate) || new Date();
+
+                    while (true) {
+                        const currentDay = curr.getDay() === 0 ? 7 : curr.getDay();
+                        if (currentDay === targetWeeklyDay) break;
+                        curr.setDate(curr.getDate() + 1);
+                    }
+
+                    for (let i = 0; i < count; i++) {
+                        const dateStr = this.formatDateISO(curr);
+
+                        this.tasks.push({
+                            id: 'task_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                            title: this.form.title,
+                            tag: this.form.tag,
+                            description: this.form.description,
+                            period: this.form.period,
+                            type: 'once',
+                            onceDate: dateStr
+                        });
+
+                        curr.setDate(curr.getDate() + 7);
+                    }
+                } else {
+                    this.tasks.push({
+                        ...this.form,
+                        id: 'task_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5)
+                    });
+                }
+            }
+
+            this.closeModal();
+        },
+        confirmDeleteTask(task, dateStr) {
+            if (task.type === 'weekly') {
+                const choice = prompt(
+                    `「${task.title}」是重複事項：\n\n` +
+                    `輸入 1：僅刪除「${dateStr}」這一次\n` +
+                    `輸入 2：刪除「整個重複系列」\n\n` +
+                    `請輸入 1 或 2：`,
+                    "1"
+                );
+
+                if (choice === "1") {
+                    const deletedKey = `${task.id}_${dateStr}`;
+                    this.deletedInstanceKeys[deletedKey] = true;
+                } else if (choice === "2") {
+                    this.tasks = this.tasks.filter(t => t.id !== task.id);
+                }
+            } else {
+                if (confirm(`確定要刪除「${task.title}」事項嗎？`)) {
+                    this.tasks = this.tasks.filter(t => t.id !== task.id);
+                }
+            }
+        },
+        moveTaskInDate(task, direction, dateStr) {
+            const list = this.getTasksForDate(dateStr);
+            const idx = list.findIndex(t => t.id === task.id);
+            const targetIdx = idx + direction;
+            if (targetIdx < 0 || targetIdx >= list.length) return;
+
+            const t1 = list[idx];
+            const t2 = list[targetIdx];
+
+            const globalIdx1 = this.tasks.findIndex(t => t.id === t1.id);
+            const globalIdx2 = this.tasks.findIndex(t => t.id === t2.id);
+
+            if (globalIdx1 !== -1 && globalIdx2 !== -1) {
+                const temp = this.tasks[globalIdx1];
+                this.tasks[globalIdx1] = this.tasks[globalIdx2];
+                this.tasks[globalIdx2] = temp;
+            }
+        },
+        onDragStart(event, task) {
+            this.draggedTaskId = task.id;
+            event.dataTransfer.setData('text/plain', task.id);
+        },
+        onDropTask(event, targetTask, targetDateStr) {
+            const taskId = event.dataTransfer.getData('text/plain') || this.draggedTaskId;
+            if (!taskId) return;
+
+            const task = this.tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            if (task.type === 'once') {
+                task.onceDate = targetDateStr;
+            } else if (task.type === 'weekly') {
+                const targetDay = parseLocalDate(targetDateStr)?.getDay() || 7;
+                task.weeklyDay = targetDay === 0 ? 7 : targetDay;
+            }
+
+            if (targetTask && targetTask.id !== task.id) {
+                const fromIdx = this.tasks.findIndex(t => t.id === task.id);
+                const toIdx = this.tasks.findIndex(t => t.id === targetTask.id);
+                if (fromIdx !== -1 && toIdx !== -1) {
+                    const [moved] = this.tasks.splice(fromIdx, 1);
+                    this.tasks.splice(toIdx, 0, moved);
+                }
+            }
+            this.draggedTaskId = null;
+        },
+        addNewTag() {
+            if (!this.newTagName.trim()) return;
+            const preset = this.tagColorPresets[this.selectedColorIndex];
+            this.customTags.push({
+                id: 'tag_' + Date.now(),
+                name: this.newTagName.trim(),
+                pillStyle: preset.pillStyle
+            });
+            this.newTagName = '';
+        },
+        selectTagColor(tag, newPillStyle) {
+            tag.pillStyle = newPillStyle;
+            this.activeTagColorPickerId = null;
+        },
+        moveTag(index, direction) {
+            const targetIndex = index + direction;
+            if (targetIndex < 0 || targetIndex >= this.customTags.length) return;
+            const temp = this.customTags[index];
+            this.customTags[index] = this.customTags[targetIndex];
+            this.customTags[targetIndex] = temp;
+        },
+        deleteTag(tagId) {
+            if (confirm('刪除標籤後，已套用該標籤的事項將變更為「無標籤」，確定刪除？')) {
+                this.customTags = this.customTags.filter(t => t.id !== tagId);
+                this.tasks.forEach(t => {
+                    if (t.tag === tagId) t.tag = 'none';
+                });
+            }
+        }
+    }
+}).mount('#app');
+
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, doc, setDoc, onSnapshot, updateDoc, deleteField, FieldPath } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyB5Tmo44c4MWfedGpmjG_Pu_JzhCQST-9o",
+  authDomain: "reserve-bacf9.firebaseapp.com",
+  projectId: "reserve-bacf9",
+  storageBucket: "reserve-bacf9.firebasestorage.app",
+  messagingSenderId: "860021558334",
+  appId: "1:860021558334:web:aea28bc6cb952382f3956f"
+});
+const db = getFirestore(app);
+const ref = doc(db, "reserve", "sessions");
+
+try { await signInAnonymously(getAuth(app)); } catch (e) { console.warn('匿名登入失敗，嘗試直接寫入', e); }
+
+let last = null;
+window.pushSessions = async (items) => {
+  const str = JSON.stringify(items);
+  if (str === last) return;
+  try { await setDoc(ref, { items }); last = str; }
+  catch (e) { console.error('預約表同步失敗', e); }
+};
+window.dispatchEvent(new Event('reserve-ready'));
+
+// 預約表送來的「新增會談」請求
+const reqRef = doc(db, "reserve", "requests");
+onSnapshot(reqRef, async snap => {
+  const d = snap.exists() ? snap.data() : {};
+  const addKeys = Object.keys(d.items || {});
+  const cancelKeys = Object.keys(d.cancel || {});
+  if ((!addKeys.length && !cancelKeys.length) || !window.workdayApp) return;
+  if (addKeys.length) window.workdayApp.addSessionTasks(addKeys);
+  if (cancelKeys.length) window.workdayApp.removeSessionTasks(cancelKeys);
+  await window.workdayApp.syncToReserve();   // 先更新預約表，再清掉請求，避免閃爍
+  try {
+    const args = [
+      ...addKeys.flatMap(k => [new FieldPath('items', k), deleteField()]),
+      ...cancelKeys.flatMap(k => [new FieldPath('cancel', k), deleteField()])
+    ];
+    await updateDoc(reqRef, ...args);
+  } catch (e) { console.error('清除請求失敗', e); }
+}, err => console.error(err));
+</script>
+
+</body>
+</html>
